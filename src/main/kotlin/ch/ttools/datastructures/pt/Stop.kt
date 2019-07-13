@@ -3,7 +3,7 @@ package ch.ttools.datastructures.pt
 
 /**
  * Represents a public transit stop.
- * N.B. Two stops are equal if they have the same id.
+ * N.B. Two stops are equal if they have the same [id].
  */
 class Stop(val id: String, val code: String = "", val name: String = "", easting: Double = DEFAULT_STOP_COORDINATE_EASTING_NORTHING, northing: Double = DEFAULT_STOP_COORDINATE_EASTING_NORTHING) : Point(easting, northing) {
 
@@ -30,7 +30,7 @@ class Stop(val id: String, val code: String = "", val name: String = "", easting
     }
 
     override fun toString(): String {
-        return "Stop(id='$id', code='$code', name='$name')"
+        return "GTFSStop(id='$id', code='$code', name='$name')"
     }
 
 
