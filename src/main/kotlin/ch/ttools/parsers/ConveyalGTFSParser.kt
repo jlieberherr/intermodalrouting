@@ -13,8 +13,5 @@ fun main(args: Array<String>) {
 fun parseGTFS(path: String): GTFSFeed {
     val feed = GTFSFeed()
     feed.loadFromFile(ZipFile(path))
-    logger.info { "# stops: ${feed.stops.size}" }
-    logger.info { "# trips: ${feed.trips.size}" }
-    logger.info { "# stop_times: ${feed.stop_times.size}" }
     return feed
 }
