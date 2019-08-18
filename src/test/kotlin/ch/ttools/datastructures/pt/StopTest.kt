@@ -22,4 +22,13 @@ class StopTest {
         assertEquals(3.2, stop4.easting)
         assertEquals(5.4, stop4.northing)
     }
+
+    @Test
+    fun testStopEquality() {
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val stop3 = Stop("1")
+        assertNotEquals(stop1, stop2)
+        assertEquals(stop1, stop3)
+    }
 }
