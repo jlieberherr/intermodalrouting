@@ -1,0 +1,31 @@
+package ch.ttools.datastructures.pt
+
+import java.time.LocalDate
+import kotlin.test.*
+
+class OperatingDayPeriodTest {
+    @Test
+    fun testIsOperationDay() {
+        val startDay = LocalDate.of(2019, 8, 28)
+        val endDay = LocalDate.of(2019, 8, 31)
+        val tt = Timetable(startDay, endDay)
+        val boolArray = booleanArrayOf(true, false, true, false)
+        val operationDays = OperatingDayPeriod(1, boolArray)
+        assertEquals(1, operationDays.id)
+        assertEquals(boolArray, operationDays.operatingDays)
+        assertTrue { operationDays.isOperationDay(startDay, tt) }
+        assertFalse { operationDays.isOperationDay(LocalDate.of(2019, 8, 29), tt) }
+        assertTrue { operationDays.isOperationDay(LocalDate.of(2019, 8, 30), tt) }
+        assertFalse { operationDays.isOperationDay(endDay, tt) }
+    }
+
+    @Test
+    fun testIsOperationDayFails() {
+        val startDay = LocalDate.of(2019, 8, 28)
+        val endDay = LocalDate.of(2019, 8, 31)
+        val tt = Timetable(startDay, endDay)
+        val operationDays = OperatingDayPeriod(1, booleanArrayOf(true, false, true, false))
+        assertFailsWith<IllegalArgumentException> { operationDays.isOperationDay(LocalDate.of(2019, 8, 27), tt) }
+        assertFailsWith<IllegalArgumentException> { operationDays.isOperationDay(LocalDate.of(2019, 9, 1), tt) }
+    }
+}

@@ -1,6 +1,6 @@
 package ch.ttools.datastructures.pt
 
-import org.junit.Test
+import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PointTest {

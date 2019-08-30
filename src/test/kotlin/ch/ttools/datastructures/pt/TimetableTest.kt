@@ -1,18 +1,19 @@
 package ch.ttools.datastructures.pt
 
-import ch.ttools.PATH_SAMPLE_GTFS_FEED
-import ch.ttools.parsers.parseGTFS
-import org.junit.Test
 import java.time.LocalDate
+import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TimetableTest {
     @Test
-    fun testGTFSConstructor() {
-        val tt = Timetable(parseGTFS(PATH_SAMPLE_GTFS_FEED))
-        assertEquals(9, tt.stops.size)
-        assertEquals(LocalDate.of(2007, 1, 1), tt.startDate)
-        assertEquals(LocalDate.of(2010, 12, 31), tt.endDate)
+    fun testGetNbDays() {
+        val tt = Timetable(LocalDate.of(2019, 8, 28), LocalDate.of(2019, 8, 31))
+        assertEquals(4, tt.getNbDays())
+        assertEquals(0, tt.tripsPerId.size)
+        assertEquals(0, tt.stopsPerId.size)
+        assertEquals(0, tt.footpaths.size)
+        assertEquals(0, tt.operatorsPerId.size)
+        assertEquals(0, tt.operatingDayPeriodsPerId.size)
     }
 
 }

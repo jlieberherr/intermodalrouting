@@ -1,44 +1,21 @@
 package ch.ttools.datastructures.pt
 
-import com.conveyal.gtfs.GTFSFeed
 import java.time.LocalDate
+import java.time.Period
 
 /**
- * Represents a public transit timetable.
+ * Represents a public transit timetable
  */
-class Timetable {
-    val stops: List<Stop>
-    val startDate: LocalDate
-    val endDate: LocalDate
+class Timetable(val startDate: LocalDate,
+                val endDate: LocalDate,
+                val tripsPerId: Map<String, Trip> = mapOf(),
+                val stopsPerId: Map<String, Stop> = mapOf(),
+                val footpaths: List<Footpath> = listOf(),
+                val operatorsPerId: Map<String, Operator> = mapOf(),
+                val operatingDayPeriodsPerId: Map<Int, OperatingDayPeriod> = mapOf()) {
 
-    constructor(gtfsFeed: GTFSFeed) {
-        /**
-         * Constructs a [Timetable] object from a [gtfsFeed].
-         * @return the timetable.
-         */
-        // if start or end date are not defined in feed-info, pick first and last date from dates of service
-        startDate = gtfsFeed.getFeedInfo()?.feed_start_date ?: gtfsFeed.datesOfService?.min()
-                ?: throw IllegalStateException("no start date defined in feed")
-        endDate = gtfsFeed.getFeedInfo()?.feed_end_date ?: gtfsFeed.datesOfService?.max()
-                ?: throw IllegalStateException("no end date defined in feed")
-        this.stops = gtfsFeed.stops.values.map {
-            Stop(
-                    it.stop_id,
-                    it.stop_code ?: "",
-                    it.stop_name ?: "",
-                    it.stop_lon, it.stop_lon)
-
-        }
-        val stopPerStopId: Map<String, Stop> = this.stops.map { it.id to it }.toMap()
-        val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
-        gtfsFeed.stop_times.values.forEach {
-            val tripId = it.trip_id
-            val fromStop = stopPerStopId[it.stop_id]
-            if (fromStop != null) {
-                tripSectionsPerTripId.getOrPut(tripId, ::mutableListOf) += TripSection(fromStop, fromStop, it.arrival_time, it.departure_time)
-            }
-        }
-        println(tripSectionsPerTripId.size)
-        println(tripSectionsPerTripId.values.flatten().size)
+    fun getNbDays(): Int {
+        return Period.between(startDate, endDate).days + 1
     }
+
 }

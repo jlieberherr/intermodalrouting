@@ -1,7 +1,14 @@
 package ch.ttools.datastructures.pt
 
-open class Section(val fromStop: Stop, val toStop: Stop)
+class Trip(val id: String, val tripSections: List<TripSection>)
 
-class TripSection(fromStop: Stop, toStop: Stop, val dep: Int, val arr: Int) : Section(fromStop, toStop)
+class TripSection(fromStop: Stop,
+                  toStop: Stop,
+                  val dep: Int,
+                  val arr: Int,
+                  val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
+                  val boardingAllowed: Boolean = true,
+                  val alightingAllowed: Boolean = true,
+                  val operator: Operator = Operator.DEFAULT_OPERATOR)
+    : Section(fromStop, toStop)
 
-class Trip(tripSections: List<TripSection>)
