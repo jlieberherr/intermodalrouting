@@ -2,6 +2,7 @@ package ch.ttools.parsers
 
 import ch.ttools.datastructures.pt.Stop
 import ch.ttools.datastructures.pt.Timetable
+import ch.ttools.datastructures.pt.TimetableMetaData
 import ch.ttools.datastructures.pt.TripSection
 import com.conveyal.gtfs.GTFSFeed
 import java.util.zip.ZipFile
@@ -44,5 +45,5 @@ fun GTFSFeed.toTimetable(): Timetable {
             tripSectionsPerTripId.getOrPut(tripId, ::mutableListOf) += TripSection(fromStop, fromStop, it.arrival_time, it.departure_time)
         }
     }
-    return Timetable(startDate, endDate, stopsPerId = stopsPerId)
+    return Timetable(TimetableMetaData(startDate, endDate), stopsPerId = stopsPerId)
 }

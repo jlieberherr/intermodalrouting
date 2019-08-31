@@ -8,7 +8,7 @@ class OperatingDayPeriodTest {
     fun testIsOperationDay() {
         val startDay = LocalDate.of(2019, 8, 28)
         val endDay = LocalDate.of(2019, 8, 31)
-        val tt = Timetable(startDay, endDay)
+        val tt = Timetable(TimetableMetaData(startDay, endDay))
         val boolArray = booleanArrayOf(true, false, true, false)
         val operationDays = OperatingDayPeriod(1, boolArray)
         assertEquals(1, operationDays.id)
@@ -23,7 +23,7 @@ class OperatingDayPeriodTest {
     fun testIsOperationDayFails() {
         val startDay = LocalDate.of(2019, 8, 28)
         val endDay = LocalDate.of(2019, 8, 31)
-        val tt = Timetable(startDay, endDay)
+        val tt = Timetable(TimetableMetaData(startDay, endDay))
         val operationDays = OperatingDayPeriod(1, booleanArrayOf(true, false, true, false))
         assertFailsWith<IllegalArgumentException> { operationDays.isOperationDay(LocalDate.of(2019, 8, 27), tt) }
         assertFailsWith<IllegalArgumentException> { operationDays.isOperationDay(LocalDate.of(2019, 9, 1), tt) }
