@@ -9,12 +9,21 @@ import java.time.Period
 
 class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate)
 
-class Timetable(metaData: TimetableMetaData,
-                val tripsPerId: Map<String, Trip> = mapOf(),
-                val stopsPerId: Map<String, Stop> = mapOf(),
+class Timetable(val metaData: TimetableMetaData,
+                val tripPerId: Map<String, Trip> = mapOf(),
+                val stopPerId: Map<String, Stop> = mapOf(),
                 val footpaths: List<Footpath> = listOf(),
-                val operatorsPerId: Map<String, Operator> = mapOf(),
-                val operatingDayPeriodsPerId: Map<Int, OperatingDayPeriod> = mapOf()) {
+                val operatorPerId: Map<String, Operator> = mapOf(),
+                val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf()) {
+
+    init {
+//        TODO("check consistency of timetable. i.e.: " +
+//                "is every stop in a trip in stopPerId?, " +
+//                "does the operating-period have the correct length?, " +
+//                "is the from-stop in the next trip-section identical with the to-stop in the last trip-section?" +
+//                "is dep <= arr?, " +
+//                "is dep of the next trip-section >= arr of the last trip-section?")
+    }
 
     fun getNbDays(): Int {
         return Period.between(startDate, endDate).days + 1

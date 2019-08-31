@@ -13,11 +13,12 @@ class TimetableTest {
         val tt = Timetable(metaData)
         assertEquals(startDate, tt.startDate)
         assertEquals(endDate, tt.endDate)
-        assertEquals(0, tt.tripsPerId.size)
-        assertEquals(0, tt.stopsPerId.size)
+        assertEquals(0, tt.tripPerId.size)
+        assertEquals(0, tt.stopPerId.size)
         assertEquals(0, tt.footpaths.size)
-        assertEquals(0, tt.operatorsPerId.size)
-        assertEquals(0, tt.operatingDayPeriodsPerId.size)
+        assertEquals(0, tt.operatorPerId.size)
+        assertEquals(0, tt.operatingDayPeriodPerId.size)
+        assertEquals(metaData, tt.metaData)
     }
 
     @Test
