@@ -45,13 +45,37 @@ fun GTFSFeed.toTimetable(): Timetable {
     }
     val operatorPerId = this.agency.values.map { it.agency_id to Operator(it.agency_id, it.agency_name) }.toMap()
 
+    val operatorPerTripId = this.trips.values.map { it.trip_id to operatorPerId[this.routes[it.route_id]?.agency_id] }.toMap()
+
     val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
-    this.stop_times.values.forEach {
-        val tripId = it.trip_id
-        val fromStop = stopsPerId[it.stop_id]
-        if (fromStop != null) {
-            tripSectionsPerTripId.getOrPut(tripId, ::mutableListOf) += TripSection(fromStop, fromStop, it.arrival_time, it.departure_time)
-            // TODO("from-to-stop, dep-arr and operation-day correctly")
+    this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
+        val tripId = it.key
+        val stopTimes = it.value.sortedBy { it.stop_sequence }
+        if (tripId != null) {
+            stopTimes.zipWithNext().forEach {
+                val fromStop = stopsPerId[it.first.stop_id]
+                if (fromStop != null) {
+                    val toStop = stopsPerId[it.second.stop_id]
+                    if (toStop != null) {
+                        tripSectionsPerTripId.getOrPut(tripId, ::mutableListOf) += TripSection(
+                                fromStop,
+                                toStop,
+                                it.first.departure_time,
+                                it.second.arrival_time,
+                                OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD, // TODO("not implemented yet)
+                                when (it.first.pickup_type) {
+                                    0, 2, 3 -> true
+                                    else -> false
+                                },
+                                when (it.second.drop_off_type) {
+                                    0, 2, 3 -> true
+                                    else -> false
+                                },
+                                operatorPerTripId[tripId] ?: Operator.DEFAULT_OPERATOR
+                        )
+                    }
+                }
+            }
         }
     }
 

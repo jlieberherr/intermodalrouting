@@ -21,6 +21,8 @@ class ConveyalGTFSTest {
         assertEquals(0, tt.footpaths.size)
         assertEquals(LocalDate.of(2007, 1, 1), tt.startDate)
         assertEquals(LocalDate.of(2010, 12, 31), tt.endDate)
+        // TODO("test trip-sections")
+        // TODO("test operation days")
     }
 
     @Test
