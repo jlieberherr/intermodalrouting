@@ -4,11 +4,13 @@ import java.time.LocalDate
 import java.time.Period
 
 /**
- * Represents a public transit timetable
+ * Container for meta-data of a [Timetable].
  */
-
 class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate)
 
+/**
+ * Represents a public transit timetable
+ */
 class Timetable(val metaData: TimetableMetaData,
                 val tripPerId: Map<String, Trip> = mapOf(),
                 val stopPerId: Map<String, Stop> = mapOf(),
@@ -17,12 +19,11 @@ class Timetable(val metaData: TimetableMetaData,
                 val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf()) {
 
     init {
-//        TODO("check consistency of timetable. i.e.: " +
-//                "is every stop in a trip in stopPerId?, " +
+//        TODO("check consistency of timetable. i.e.: "
+//                "is every stop in a trip or in a footpath in stopPerId?, "
+//                "is every operating-period in a trip in operatingDayPeriodPerId?"
 //                "does the operating-period have the correct length?, " +
-//                "is the from-stop in the next trip-section identical with the to-stop in the last trip-section?" +
-//                "is dep <= arr?, " +
-//                "is dep of the next trip-section >= arr of the last trip-section?")
+//                "is every operator in a trip in operatorPerId?"
     }
 
     fun getNbDays(): Int {

@@ -2,6 +2,7 @@ package ch.ttools.datastructures.pt
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 
 class TripTest {
@@ -16,5 +17,33 @@ class TripTest {
         assertEquals("1", trip.id)
         assertEquals(firstTripSection, trip.tripSections[0])
         assertEquals(secondTripSection, trip.tripSections[1])
+        assertEquals(TripType.UNDEFINED, trip.tripType)
+    }
+
+    @Test
+    fun testTripConstructorNotConsistentStops() {
+        val firstStop = Stop("1")
+        val secondStop = Stop("2")
+        val thirdStop = Stop("3")
+        val firstTripSection = TripSection(firstStop, secondStop, 120, 180)
+        val secondTripSection = TripSection(firstStop, thirdStop, 200, 220)
+        assertFailsWith<IllegalStateException> { Trip("1", listOf(firstTripSection, secondTripSection)) }
+    }
+
+    @Test
+    fun testTripConstructorNotConsistentTimes() {
+        val firstStop = Stop("1")
+        val secondStop = Stop("2")
+        val thirdStop = Stop("3")
+        val firstTripSection = TripSection(firstStop, secondStop, 120, 180)
+        val secondTripSection = TripSection(secondStop, thirdStop, 170, 220)
+        assertFailsWith<IllegalStateException> { Trip("1", listOf(firstTripSection, secondTripSection)) }
+    }
+
+    @Test
+    fun testTripConstructorNotConsistentTimes2() {
+        assertFailsWith<IllegalStateException> {
+            Trip("1", listOf(TripSection(Stop("1"), Stop("2"), 120, 110)))
+        }
     }
 }

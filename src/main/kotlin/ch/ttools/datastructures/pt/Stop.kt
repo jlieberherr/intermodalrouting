@@ -33,7 +33,6 @@ class Stop(val id: String,
     }
 
     override fun toString(): String {
-        return "GTFSStop(id='$id', code='$code', name='$name')"
+        return "Stop(id='$id', code='$code', name='$name')"
     }
-
 }
