@@ -49,3 +49,15 @@ class TripSection(fromStop: Stop,
                   val operator: Operator = Operator.DEFAULT_OPERATOR)
     : Section(fromStop, toStop)
 
+class TripConnector(val fromTripSection: TripSection,
+                    val toTripSection: TripSection,
+                    val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD) {
+    init {
+        if (fromTripSection.toStop != toTripSection.fromStop)
+            throw IllegalStateException("${fromTripSection::toStop.name} (${fromTripSection.toStop}) in " +
+                    "${::fromTripSection.name} doesn't equal ${toTripSection::fromStop.name} " +
+                    "(${toTripSection.fromStop}) in ${::toTripSection.name}")
+        // TODO("test that dep is after arr")
+    }
+}
+
