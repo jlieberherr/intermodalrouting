@@ -3,7 +3,11 @@ package ch.ttools.datastructures.pt
 /**
  * Represents a public transit trip (i.e. a vehicle running over a sequence of [TripSection]s).
  *
- * N.B. Various consistency checks are performed.
+ * For the sake of consistency:
+ * - The to-[Stop] of a [TripSection] must equal the from-[Stop] of the next [TripSection].
+ * - The departure-time of a [TripSection] must be <= than the arrival-time.
+ * - The arrival-time of a [TripSection] must be <= than the departure-time of the next [TripSection].
+ * - The departure-time of the first [TripSection] must be >= 0 and < 24 * 60 * 60.
  */
 class Trip(val id: String, val tripSections: List<TripSection>, val tripType: TripType = TripType.UNDEFINED) {
     init {
@@ -17,6 +21,10 @@ class Trip(val id: String, val tripSections: List<TripSection>, val tripType: Tr
             if (actTS.toStop != nextTS.fromStop) throw IllegalStateException("to-Stop (${actTS.toStop} of $ind-th " +
                     "TripSection in Trip $id doesn't equal from-Stop (${nextTS.fromStop}) of ${ind + 1}-th TripSection")
         }
+        if (0 > tripSections[0].dep ||  tripSections[0].dep >= NUMBER_SECONDS_PER_DAY) throw IllegalStateException(
+                "departure-time of first ${::TripSection.name} must be >= 0 and " +
+                        "< $NUMBER_SECONDS_PER_DAY, but is ${tripSections[0].dep}")
+        // TODO("test this")
     }
 }
 
@@ -37,7 +45,7 @@ enum class TripType(val id: Int, val typeName: String) {
 
 /**
  * Represents a section of a [Trip].
- * Departes in [fromStop] at [dep]sec after midnight and arrives in [toStop] at [arr]sec after midnight.
+ * Departs in [fromStop] at [dep]sec after midnight and arrives in [toStop] at [arr]sec after midnight.
  */
 class TripSection(fromStop: Stop,
                   toStop: Stop,
@@ -49,6 +57,16 @@ class TripSection(fromStop: Stop,
                   val operator: Operator = Operator.DEFAULT_OPERATOR)
     : Section(fromStop, toStop)
 
+/**
+ * Represents a connector from a [TripSection] to another, such that travellers.
+ * Travellers can switch from [fromTripSection] to [toTripSection] without transfer.
+ *
+ * The to-[Stop] of [fromTripSection] must equals the from-[Stop] of [toTripSection].
+ *
+ * The [operatingDays] refers to the arrival-time of the [fromTripSection] (which can be > 24 * 60 * 60).
+ * Implicitly we assume that - respecting the [operatingDays] - the departure of the [toTripSection] must be after
+ * the arrival of [fromTripSection].
+ */
 class TripConnector(val fromTripSection: TripSection,
                     val toTripSection: TripSection,
                     val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD) {
@@ -57,7 +75,6 @@ class TripConnector(val fromTripSection: TripSection,
             throw IllegalStateException("${fromTripSection::toStop.name} (${fromTripSection.toStop}) in " +
                     "${::fromTripSection.name} doesn't equal ${toTripSection::fromStop.name} " +
                     "(${toTripSection.fromStop}) in ${::toTripSection.name}")
-        // TODO("test that dep is after arr")
     }
 }
 

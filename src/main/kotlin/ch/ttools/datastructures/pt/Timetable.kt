@@ -18,7 +18,7 @@ class Timetable(val metaData: TimetableMetaData,
                 val footpaths: List<Footpath> = listOf(),
                 val operatorPerId: Map<String, Operator> = mapOf(),
                 val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf()) {
-
+// TODO("TimeZone???")
     init {
         // check if all Stops in Trips occur in Stop-definition
         val allStopsInTrips = tripPerId.values.flatMap { t -> t.tripSections.flatMap { tS -> listOf(tS.fromStop, tS.toStop) } }.toSet()
