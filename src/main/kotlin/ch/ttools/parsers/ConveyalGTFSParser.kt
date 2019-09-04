@@ -51,6 +51,8 @@ fun GTFSFeed.toTimetable(): Timetable {
     this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
         val tripId = it.key
         val stopTimes = it.value.sortedBy { it.stop_sequence }
+        val firstDep = stopTimes[0].departure_time
+        val shift = firstDep - (firstDep.nonNegativeModulo(NUMBER_SECONDS_PER_DAY))
         if (tripId != null) {
             stopTimes.zipWithNext().forEach {
                 val fromStop = stopsPerId[it.first.stop_id]
@@ -60,9 +62,9 @@ fun GTFSFeed.toTimetable(): Timetable {
                         tripSectionsPerTripId.getOrPut(tripId, ::mutableListOf) += TripSection(
                                 fromStop,
                                 toStop,
-                                it.first.departure_time,
-                                it.second.arrival_time,
-                                OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD, // TODO("not implemented yet)
+                                it.first.departure_time - shift,
+                                it.second.arrival_time - shift,
+                                OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD, // TODO("not implemented yet; respect time shift!!)
                                 when (it.first.pickup_type) {
                                     0, 2, 3 -> true
                                     else -> false

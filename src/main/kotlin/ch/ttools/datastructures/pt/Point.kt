@@ -1,7 +1,7 @@
 package ch.ttools.datastructures.pt
 
 /**
- * Represents a point on the surface of the earth in WGS84-coordinates
+ * Represents a point on the surface of the earth in WGS84-coordinates.
  */
 open class Point(val easting: Double, val northing: Double) {
 

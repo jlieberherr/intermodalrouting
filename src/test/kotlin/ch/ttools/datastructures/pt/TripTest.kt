@@ -46,4 +46,18 @@ class TripTest {
             Trip("1", listOf(TripSection(Stop("1"), Stop("2"), 120, 110)))
         }
     }
+
+    @Test
+    fun testTripConstructorNegativeTime() {
+        assertFailsWith<IllegalStateException> {
+            Trip("1", listOf(TripSection(Stop("1"), Stop("2"), -1, 110)))
+        }
+    }
+
+    @Test
+    fun testTripConstructorAfterMidnigthTime() {
+        assertFailsWith<IllegalStateException> {
+            Trip("1", listOf(TripSection(Stop("1"), Stop("2"), 24 * 60 * 60, 3000000)))
+        }
+    }
 }

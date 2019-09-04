@@ -8,6 +8,7 @@ package ch.ttools.datastructures.pt
  * - The departure-time of a [TripSection] must be <= than the arrival-time.
  * - The arrival-time of a [TripSection] must be <= than the departure-time of the next [TripSection].
  * - The departure-time of the first [TripSection] must be >= 0 and < 24 * 60 * 60.
+ * - All times refer to the time zone of the [Operator] of the first [TripSection].
  */
 class Trip(val id: String, val tripSections: List<TripSection>, val tripType: TripType = TripType.UNDEFINED) {
     init {
@@ -21,10 +22,9 @@ class Trip(val id: String, val tripSections: List<TripSection>, val tripType: Tr
             if (actTS.toStop != nextTS.fromStop) throw IllegalStateException("to-Stop (${actTS.toStop} of $ind-th " +
                     "TripSection in Trip $id doesn't equal from-Stop (${nextTS.fromStop}) of ${ind + 1}-th TripSection")
         }
-        if (0 > tripSections[0].dep ||  tripSections[0].dep >= NUMBER_SECONDS_PER_DAY) throw IllegalStateException(
-                "departure-time of first ${::TripSection.name} must be >= 0 and " +
-                        "< $NUMBER_SECONDS_PER_DAY, but is ${tripSections[0].dep}")
-        // TODO("test this")
+        if (tripSections[0].dep < 0 || tripSections[0].dep >= NUMBER_SECONDS_PER_DAY) throw IllegalStateException(
+                "departure-time of first ${TripSection::class.simpleName} in ${Trip::class.simpleName} with ${::id.name}" +
+                        " $id must be >= 0 and " + "< $NUMBER_SECONDS_PER_DAY, but is ${tripSections[0].dep}.")
     }
 }
 
@@ -74,7 +74,7 @@ class TripConnector(val fromTripSection: TripSection,
         if (fromTripSection.toStop != toTripSection.fromStop)
             throw IllegalStateException("${fromTripSection::toStop.name} (${fromTripSection.toStop}) in " +
                     "${::fromTripSection.name} doesn't equal ${toTripSection::fromStop.name} " +
-                    "(${toTripSection.fromStop}) in ${::toTripSection.name}")
+                    "(${toTripSection.fromStop}) in ${::toTripSection.name}.")
     }
 }
 

@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.Period
 
 /**
- * Defines the operating days of a operating day sequence within the timetable period
+ * Defines the operating days of a operating day sequence within the timetable period.
  */
 class OperatingDayPeriod(val id: Int, val operatingDays: BooleanArray) {
 

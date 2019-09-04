@@ -2,6 +2,7 @@ package ch.ttools.datastructures.pt
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class TripConnectorTest {
     @Test
@@ -17,5 +18,14 @@ class TripConnectorTest {
         assertEquals(OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD, aTripConnector.operatingDays)
     }
 
-    // TODO(test consistency checks)
+    @Test
+    fun testTripConnectorConstructorNotSameStop() {
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val stop3 = Stop("3")
+        val stop4 = Stop("3")
+        val tS1 = TripSection(stop1, stop2, 100, 120)
+        val tS2 = TripSection(stop3, stop4, 130, 150)
+        assertFailsWith<IllegalStateException> { TripConnector(tS1, tS2) }
+    }
 }
