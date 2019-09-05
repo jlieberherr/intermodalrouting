@@ -96,4 +96,13 @@ class TimetableTest {
                     operatorPerId = mapOf(Operator.DEFAULT_OPERATOR.id to Operator.DEFAULT_OPERATOR))
         }
     }
+
+    @Test
+    fun testOperatingDayPeriodLengthConsistency() {
+        val startDate = LocalDate.of(2019, 8, 28)
+        val endDate = LocalDate.of(2019, 8, 31)
+        val metaData = TimetableMetaData(startDate, endDate)
+        val oDP = getConstOperatingDayPeriod(1, metaData.getNbDays() + 1, true)
+        assertFailsWith<IllegalStateException> { Timetable(metaData, operatingDayPeriodPerId = mapOf(oDP.id to oDP)) }
+    }
 }

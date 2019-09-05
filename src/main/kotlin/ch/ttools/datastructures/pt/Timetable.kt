@@ -10,6 +10,9 @@ class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate) {
     fun getNbDays(): Int {
         return Period.between(startDate, endDate).days + 1
     }
+
+    fun getConstOperatingDayPeriod(id: Int, defaultValue: Boolean = true) =
+            getConstOperatingDayPeriod(id, getNbDays(), defaultValue)
 }
 
 /**
@@ -57,9 +60,11 @@ class Timetable(val metaData: TimetableMetaData,
         checkContained(allOperationDayPeriodsInTrips, operatingDayPeriodPerId.values.toSet(),
                 OperatingDayPeriod::class.simpleName, ::tripPerId.name, ::operatingDayPeriodPerId.name)
 
-
-//        TODO("check consistency of timetable. i.e.: "
-//                "does the operating-period have the correct length?, " +
+        operatingDayPeriodPerId.values.forEach { oDP ->
+            if (oDP.operatingDays.size != this.getNbDays())
+                throw IllegalStateException("$oDP " + "contains ${oDP.operatingDays.size} days, " +
+                        "but ${Timetable::class.simpleName} contains ${getNbDays()} days")
+        }
     }
 
     fun getNbDays(): Int {

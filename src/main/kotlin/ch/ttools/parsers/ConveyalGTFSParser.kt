@@ -28,6 +28,7 @@ fun GTFSFeed.toTimetable(): Timetable {
     val stops = this.stops.values.map {
         Stop(it.stop_id, it.stop_code ?: "", it.stop_name ?: "", it.stop_lon, it.stop_lon)
     }
+    val metaData = TimetableMetaData(startDate, endDate)
     val stopsPerId = stops.map { it.id to it }.toMap()
     val footpaths = this.transfers.values.mapNotNull {
         when (it.transfer_type) {
@@ -47,6 +48,7 @@ fun GTFSFeed.toTimetable(): Timetable {
 
     val operatorPerTripId = this.trips.values.map { it.trip_id to operatorPerId[this.routes[it.route_id]?.agency_id] }.toMap()
 
+    val everyDayODP = metaData.getConstOperatingDayPeriod(1)
     val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
     this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
         val tripId = it.key
@@ -64,7 +66,7 @@ fun GTFSFeed.toTimetable(): Timetable {
                                 toStop,
                                 it.first.departure_time - shift,
                                 it.second.arrival_time - shift,
-                                OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD, // TODO("not implemented yet; respect time shift!!)
+                                everyDayODP, // TODO("not implemented yet; respect time shift!!)
                                 when (it.first.pickup_type) {
                                     0, 2, 3 -> true
                                     else -> false
@@ -86,10 +88,11 @@ fun GTFSFeed.toTimetable(): Timetable {
     }.toMap()
 
     return Timetable(
-            TimetableMetaData(startDate, endDate),
+            metaData,
             stopPerId = stopsPerId,
             footpaths = footpaths,
             operatorPerId = operatorPerId,
-            tripPerId = tripPerId
+            tripPerId = tripPerId,
+            operatingDayPeriodPerId = mapOf(everyDayODP.id to everyDayODP)
     )
 }
