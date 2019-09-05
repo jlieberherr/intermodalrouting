@@ -28,4 +28,14 @@ class OperatingDayPeriodTest {
         assertFailsWith<IllegalArgumentException> { operationDays.isOperationDay(LocalDate.of(2019, 8, 27), tt) }
         assertFailsWith<IllegalArgumentException> { operationDays.isOperationDay(LocalDate.of(2019, 9, 1), tt) }
     }
+
+    @Test
+    fun testGetConstOperatingDayPeriod() {
+        assertTrue {
+            booleanArrayOf(true, true) contentEquals getConstOperatingDayPeriod(1, 2, true).operatingDays
+        }
+        assertTrue {
+            booleanArrayOf(false, false) contentEquals getConstOperatingDayPeriod(1, 2, false).operatingDays
+        }
+    }
 }

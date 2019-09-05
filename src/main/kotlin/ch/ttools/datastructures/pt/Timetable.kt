@@ -6,7 +6,11 @@ import java.time.Period
 /**
  * Container for meta-data of a [Timetable].
  */
-class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate)
+class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate) {
+    fun getNbDays(): Int {
+        return Period.between(startDate, endDate).days + 1
+    }
+}
 
 /**
  * Represents a public transit timetable.
@@ -35,7 +39,7 @@ class Timetable(val metaData: TimetableMetaData,
         }.toSet()
         checkContained(allStopsInTrips, allStopsInStopPerId, Stop::class.simpleName, ::tripPerId.name, ::stopPerId.name)
 
-        val allStopsInFootpaths = footpaths.flatMap { fp -> listOf(fp.fromStop, fp.toStop) } .toSet()
+        val allStopsInFootpaths = footpaths.flatMap { fp -> listOf(fp.fromStop, fp.toStop) }.toSet()
         checkContained(allStopsInFootpaths, allStopsInStopPerId, Stop::class.simpleName,
                 ::footpaths.name, ::stopPerId.name)
 
@@ -46,16 +50,22 @@ class Timetable(val metaData: TimetableMetaData,
         }.toSet()
         checkContained(allOperatorsInTrips, operatorPerId.values.toSet(),
                 Operator::class.simpleName, ::tripPerId.name, ::operatorPerId.name)
+
+        val allOperationDayPeriodsInTrips = tripPerId.values.flatMap { t ->
+            t.tripSections.map { tS -> tS.operatingDays }
+        }.toSet()
+        checkContained(allOperationDayPeriodsInTrips, operatingDayPeriodPerId.values.toSet(),
+                OperatingDayPeriod::class.simpleName, ::tripPerId.name, ::operatingDayPeriodPerId.name)
+
+
 //        TODO("check consistency of timetable. i.e.: "
-//                "is every operating-period in a trip in operatingDayPeriodPerId?"
 //                "does the operating-period have the correct length?, " +
     }
 
     fun getNbDays(): Int {
-        return Period.between(startDate, endDate).days + 1
+        return metaData.getNbDays()
     }
 
     val startDate = metaData.startDate
     val endDate = metaData.endDate
-
 }
