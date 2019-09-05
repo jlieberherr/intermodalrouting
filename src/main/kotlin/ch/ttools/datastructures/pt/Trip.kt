@@ -55,7 +55,13 @@ class TripSection(fromStop: Stop,
                   val boardingAllowed: Boolean = true,
                   val alightingAllowed: Boolean = true,
                   val operator: Operator = Operator.DEFAULT_OPERATOR)
-    : Section(fromStop, toStop)
+    : Section(fromStop, toStop) {
+
+    override fun toString(): String {
+        return "TripSection(fromStop=$fromStop, toStop=$toStop, dep=$dep, arr=$arr, " +
+                "nbOperatingDays=${operatingDays.nbOperatingDays()})"
+    }
+}
 
 /**
  * Represents a connector from a [TripSection] to another, such that travellers.

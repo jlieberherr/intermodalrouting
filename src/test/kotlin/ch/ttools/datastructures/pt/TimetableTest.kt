@@ -19,6 +19,7 @@ class TimetableTest {
         assertEquals(0, tt.footpaths.size)
         assertEquals(0, tt.operatorPerId.size)
         assertEquals(0, tt.operatingDayPeriodPerId.size)
+        assertEquals(0, tt.tripConnectors.size)
         assertEquals(metaData, tt.metaData)
     }
 
@@ -104,5 +105,16 @@ class TimetableTest {
         val metaData = TimetableMetaData(startDate, endDate)
         val oDP = getConstOperatingDayPeriod(1, metaData.getNbDays() + 1, true)
         assertFailsWith<IllegalStateException> { Timetable(metaData, operatingDayPeriodPerId = mapOf(oDP.id to oDP)) }
+    }
+
+    @Test
+    fun testTripConnectorInTripSectionConsistency() {
+        val startDate = LocalDate.of(2019, 8, 28)
+        val endDate = LocalDate.of(2019, 8, 31)
+        val metaData = TimetableMetaData(startDate, endDate)
+        val tS1 = TripSection(Stop("1"), Stop("2"), 10, 20)
+        val tS2 = TripSection(Stop("2"), Stop("3"), 22, 30)
+        val tC = TripConnector(tS1, tS2)
+        assertFailsWith<IllegalStateException> { Timetable(metaData, tripConnectors = listOf(tC)) }
     }
 }

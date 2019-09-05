@@ -23,7 +23,8 @@ class Timetable(val metaData: TimetableMetaData,
                 val stopPerId: Map<String, Stop> = mapOf(),
                 val footpaths: List<Footpath> = listOf(),
                 val operatorPerId: Map<String, Operator> = mapOf(),
-                val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf()) {
+                val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
+                val tripConnectors: List<TripConnector> = listOf()) {
     init {
         fun <T> checkContained(setToBeContained: Set<T>, setToContain: Set<T>,
                                classToTest: String?, colNameToBeContained: String, colNameToContain: String) {
@@ -43,8 +44,13 @@ class Timetable(val metaData: TimetableMetaData,
         checkContained(allStopsInTrips, allStopsInStopPerId, Stop::class.simpleName, ::tripPerId.name, ::stopPerId.name)
 
         val allStopsInFootpaths = footpaths.flatMap { fp -> listOf(fp.fromStop, fp.toStop) }.toSet()
-        checkContained(allStopsInFootpaths, allStopsInStopPerId, Stop::class.simpleName,
-                ::footpaths.name, ::stopPerId.name)
+        checkContained(allStopsInFootpaths, allStopsInStopPerId,
+                Stop::class.simpleName, ::footpaths.name, ::stopPerId.name)
+
+        val allTripSectionsInTripConnectors =
+                tripConnectors.flatMap { listOf(it.fromTripSection, it.toTripSection) }.toSet()
+        checkContained(allTripSectionsInTripConnectors, getAllTripSections().toSet(),
+                TripSection::class.simpleName, ::tripPerId.name, ::tripConnectors.name)
 
         val allOperatorsInTrips = tripPerId.values.flatMap { t ->
             t.tripSections.map { tS ->
@@ -73,4 +79,6 @@ class Timetable(val metaData: TimetableMetaData,
 
     val startDate = metaData.startDate
     val endDate = metaData.endDate
+
+    private fun getAllTripSections() = tripPerId.values.flatMap { it.tripSections }
 }

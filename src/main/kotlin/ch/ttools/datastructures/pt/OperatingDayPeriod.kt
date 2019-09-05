@@ -21,6 +21,8 @@ class OperatingDayPeriod(val id: Int, val operatingDays: BooleanArray) {
         return isOperationDay(Period.between(timetable.startDate, date).days)
     }
 
+    fun nbOperatingDays() = operatingDays.count { it }
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (javaClass != other?.javaClass) return false

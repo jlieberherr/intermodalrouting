@@ -38,4 +38,16 @@ class OperatingDayPeriodTest {
             booleanArrayOf(false, false) contentEquals getConstOperatingDayPeriod(1, 2, false).operatingDays
         }
     }
+
+    @Test
+    fun testNbOperatingDays() {
+        val oDP1 = OperatingDayPeriod(1, booleanArrayOf(true, true, true))
+        assertEquals(3, oDP1.nbOperatingDays())
+
+        val oDP2 = OperatingDayPeriod(1, booleanArrayOf(false, true, false))
+        assertEquals(1, oDP2.nbOperatingDays())
+
+        val oDP3 = OperatingDayPeriod(1, booleanArrayOf(false, false, false))
+        assertEquals(0, oDP3.nbOperatingDays())
+    }
 }
