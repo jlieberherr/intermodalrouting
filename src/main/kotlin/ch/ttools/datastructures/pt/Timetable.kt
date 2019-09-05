@@ -52,6 +52,10 @@ class Timetable(val metaData: TimetableMetaData,
         checkContained(allTripSectionsInTripConnectors, getAllTripSections().toSet(),
                 TripSection::class.simpleName, ::tripPerId.name, ::tripConnectors.name)
 
+        // if all TripSections in a TripConnector are in a TripSection of a Trip,
+        // all Stops in a TripConnector are in stopPerId
+        // (because we test before, that all Stops in a TripSection of a Trip are in stopPerId).
+
         val allOperatorsInTrips = tripPerId.values.flatMap { t ->
             t.tripSections.map { tS ->
                 tS.operator
