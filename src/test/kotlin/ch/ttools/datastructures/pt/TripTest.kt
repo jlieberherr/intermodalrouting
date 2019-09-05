@@ -3,6 +3,7 @@ package ch.ttools.datastructures.pt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 
 class TripTest {
@@ -13,11 +14,18 @@ class TripTest {
         val thirdStop = Stop("3")
         val firstTripSection = TripSection(firstStop, secondStop, 120, 180)
         val secondTripSection = TripSection(secondStop, thirdStop, 200, 220)
+        assertNull(firstTripSection.trip)
+        assertNull(secondTripSection.trip)
         val trip = Trip("1", listOf(firstTripSection, secondTripSection))
         assertEquals("1", trip.id)
         assertEquals(firstTripSection, trip.tripSections[0])
         assertEquals(secondTripSection, trip.tripSections[1])
         assertEquals(TripType.UNDEFINED, trip.tripType)
+        assertEquals(trip, firstTripSection.trip)
+        assertEquals(trip, secondTripSection.trip)
+        assertFailsWith<IllegalAccessException> { Trip("2", listOf(firstTripSection)) }
+        assertFailsWith<IllegalAccessException> { firstTripSection.trip = trip }
+        assertFailsWith<IllegalArgumentException> { firstTripSection.trip = null }
     }
 
     @Test

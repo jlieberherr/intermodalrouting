@@ -25,6 +25,7 @@ class Trip(val id: String, val tripSections: List<TripSection>, val tripType: Tr
         if (tripSections[0].dep < 0 || tripSections[0].dep >= NUMBER_SECONDS_PER_DAY) throw IllegalStateException(
                 "departure-time of first ${TripSection::class.simpleName} in ${Trip::class.simpleName} with ${::id.name}" +
                         " $id must be >= 0 and " + "< $NUMBER_SECONDS_PER_DAY, but is ${tripSections[0].dep}.")
+        tripSections.forEach { it.trip = this }
     }
 }
 
@@ -46,8 +47,9 @@ enum class TripType(val id: Int, val typeName: String) {
 /**
  * Represents a section of a [Trip].
  * Departs in [fromStop] at [dep]sec after midnight and arrives in [toStop] at [arr]sec after midnight.
+ *
+ * A [TripSection] may only belong to one [Trip] at the most.
  */
-// TODO("TripSection should have a reference to its Trip")
 class TripSection(fromStop: Stop,
                   toStop: Stop,
                   val dep: Int,
@@ -57,6 +59,16 @@ class TripSection(fromStop: Stop,
                   val alightingAllowed: Boolean = true,
                   val operator: Operator = Operator.DEFAULT_OPERATOR)
     : Section(fromStop, toStop) {
+
+    var trip: Trip? = null
+        set(trip) {
+            when {
+                trip == null -> throw IllegalArgumentException("${null} ist not permitted.")
+                field != null -> throw IllegalAccessException("Field was already initialized. Verify that " +
+                        "this ${TripSection::class.simpleName} was not assigned to another ${Trip::class.simpleName} already")
+                else -> field = trip
+            }
+        }
 
     override fun toString(): String {
         return "TripSection(fromStop=$fromStop, toStop=$toStop, dep=$dep, arr=$arr, " +
