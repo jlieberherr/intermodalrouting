@@ -47,6 +47,7 @@ enum class TripType(val id: Int, val typeName: String) {
  * Represents a section of a [Trip].
  * Departs in [fromStop] at [dep]sec after midnight and arrives in [toStop] at [arr]sec after midnight.
  */
+// TODO("TripSection should have a reference to its Trip")
 class TripSection(fromStop: Stop,
                   toStop: Stop,
                   val dep: Int,
