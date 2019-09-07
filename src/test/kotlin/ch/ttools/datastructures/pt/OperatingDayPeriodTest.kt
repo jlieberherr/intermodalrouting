@@ -7,9 +7,9 @@ class OperatingDayPeriodTest {
     @Test
     fun testIsOperationDay() {
         val startDay = LocalDate.of(2019, 8, 28)
-        val endDay = LocalDate.of(2019, 8, 31)
+        val endDay = LocalDate.of(2019, 9, 3)
         val tt = Timetable(TimetableMetaData(startDay, endDay))
-        val boolArray = booleanArrayOf(true, false, true, false)
+        val boolArray = booleanArrayOf(true, false, true, false, true, true, false)
         val operationDays = OperatingDayPeriod(1, boolArray)
         assertEquals(1, operationDays.id)
         assertEquals(boolArray, operationDays.operatingDays)

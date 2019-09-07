@@ -1,5 +1,7 @@
 package ch.ttools.datastructures.pt
 
+import java.time.LocalDate
+
 const val NUMBER_SECONDS_PER_MINUTE = 60
 const val NUMBER_SECONDS_PER_HOUR = 60 * NUMBER_SECONDS_PER_MINUTE
 const val NUMBER_SECONDS_PER_DAY = 24 * NUMBER_SECONDS_PER_HOUR
@@ -20,3 +22,17 @@ fun hHMMSSToSeconds(hHMMSS: String): Int {
             "non-negative ($hHMMSS)")
     return NUMBER_SECONDS_PER_HOUR * h + NUMBER_SECONDS_PER_MINUTE * m + s
 }
+
+class DateRange(val start: LocalDate, val end: LocalDate): Iterable<LocalDate> {
+    override fun iterator(): Iterator<LocalDate> = object: Iterator<LocalDate> {
+        var next = start
+        override fun hasNext(): Boolean = next <= end
+        override fun next(): LocalDate {
+            val res = next
+            next = next.plusDays(1)
+            return res
+        }
+    }
+}
+
+operator fun LocalDate.rangeTo(other: LocalDate) = DateRange(this, other)

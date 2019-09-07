@@ -2,6 +2,8 @@ package ch.ttools.parsers
 
 import ch.ttools.datastructures.pt.*
 import com.conveyal.gtfs.GTFSFeed
+import com.conveyal.gtfs.model.Service
+import java.time.DayOfWeek
 import java.util.zip.ZipFile
 
 
@@ -48,6 +50,13 @@ fun GTFSFeed.toTimetable(): Timetable {
 
     val operatorPerTripId = this.trips.values.map { it.trip_id to operatorPerId[this.routes[it.route_id]?.agency_id] }.toMap()
 
+    val bitFieldPerOldId = mutableMapOf<String, List<Boolean>>()
+    // we work with a list because "equals" in arrays does not respect the content
+    this.services.map { (oldId, service) ->
+        if (bitFieldPerOldId.containsKey(oldId)) throw IllegalStateException("$oldId not unique.")
+        bitFieldPerOldId[oldId] = createBitFieldFromService(metaData, service)
+    }
+//    val (bitFieldPerNewId, newIdPerOldId) = aggregateSortAndReindexBitFields(bitFieldPerOldId)
     val everyDayODP = metaData.getConstOperatingDayPeriod(1)
     val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
     this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
@@ -95,4 +104,50 @@ fun GTFSFeed.toTimetable(): Timetable {
             tripPerId = tripPerId,
             operatingDayPeriodPerId = mapOf(everyDayODP.id to everyDayODP)
     )
+}
+
+fun createBitFieldFromService(metaData: TimetableMetaData, service: Service): List<Boolean> {
+    val firstDayOfService = service.calendar.start_date
+    val indexFirstDay = metaData.getDayIndex(firstDayOfService)
+    val lastDayOfService = service.calendar.end_date
+    metaData.getDayIndex(lastDayOfService) // to assure that last date of service is within timetable period
+    val bitField = BooleanArray(metaData.getNbDays()) { false }.toMutableList()
+    (firstDayOfService..lastDayOfService).withIndex().forEach { (ind, date) ->
+        bitField[ind + indexFirstDay] = when (date.dayOfWeek) {
+            DayOfWeek.SUNDAY -> service.calendar.sunday == 1
+            DayOfWeek.MONDAY -> service.calendar.monday == 1
+            DayOfWeek.TUESDAY -> service.calendar.tuesday == 1
+            DayOfWeek.WEDNESDAY -> service.calendar.wednesday == 1
+            DayOfWeek.THURSDAY -> service.calendar.thursday == 1
+            DayOfWeek.FRIDAY -> service.calendar.friday == 1
+            DayOfWeek.SATURDAY -> service.calendar.saturday == 1
+            else -> throw IllegalArgumentException("Not a valid day of week: ${date.dayOfWeek}")
+        }
+    }
+    service.calendar_dates.values.forEach { calendarDate ->
+        val dayIndex = metaData.getDayIndex(calendarDate.date)
+        bitField[dayIndex] = when (calendarDate.exception_type) {
+            1 -> true
+            2 -> false
+            else -> throw IllegalStateException("exception_type must be 0 or 1, but is ${calendarDate.exception_type}")
+        }
+    }
+    return bitField
+}
+
+data class AggregateAndReindexBitFieldsResult(val bitFieldPerNewId: Map<Int, List<Boolean>>, val newIdPerOldId: Map<String, Int>)
+
+fun  aggregateSortAndReindexBitFields(bitFieldPerOldId: Map<String, List<Boolean>>): AggregateAndReindexBitFieldsResult {
+    val gpd = bitFieldPerOldId.toList().
+            groupBy( keySelector = { (_, bF) -> bF }, valueTransform = { (id, _) -> id }).
+            toList().sortedBy { aBF -> -aBF.first.count { it } }
+
+    val newIdPerOldId = mutableMapOf<String, Int>()
+    val bFPerNewId = mutableMapOf<Int, List<Boolean>>()
+
+    gpd.forEachIndexed { newId, (bF, oldIds) ->
+        bFPerNewId[newId] = bF
+        oldIds.forEach { oldId -> newIdPerOldId[oldId] =  newId }
+    }
+    return AggregateAndReindexBitFieldsResult(bFPerNewId, newIdPerOldId)
 }

@@ -2,11 +2,16 @@ package ch.ttools.parsers
 
 import ch.ttools.PATH_SAMPLE_GTFS_FEED
 import ch.ttools.PATH_SAMPLE_GTFS_FEED_SMALL_CH
+import ch.ttools.datastructures.pt.TimetableMetaData
 import ch.ttools.datastructures.pt.hHMMSSToSeconds
 import com.conveyal.gtfs.GTFSFeed
+import com.conveyal.gtfs.model.Calendar
+import com.conveyal.gtfs.model.CalendarDate
+import com.conveyal.gtfs.model.Service
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class ConveyalGTFSTest {
     @Test
@@ -75,6 +80,118 @@ class ConveyalGTFSTest {
         assertEquals("8590905", aTrip.tripSections[7].toStop.id)
 
         // TODO("test operation days")
+    }
+
+    @Test
+    fun testAggregateSortAndReindexBitFields() {
+        val bF1 = mutableListOf(true, true, false)
+        val bF2 = mutableListOf(true, false, false)
+        val bF3 = mutableListOf(true, true, false)
+        val bF4 = mutableListOf(true, true, true)
+
+        val bitFieldPerOldId = mapOf(
+                "1" to bF1,
+                "2" to bF2,
+                "3" to bF3,
+                "4" to bF4
+        )
+        val (bitFieldPerNewId, newIdPerOldId) = aggregateSortAndReindexBitFields(bitFieldPerOldId)
+        assertEquals(mapOf("4" to 0, "1" to 1, "3" to 1, "2" to 2), newIdPerOldId)
+        assertEquals(mapOf(0 to bF4, 1 to bF3, 2 to bF2), bitFieldPerNewId)
+        assertEquals(mapOf(0 to bF4, 1 to bF1, 2 to bF2), bitFieldPerNewId)
+    }
+
+    fun createCalendarDate(localDate: LocalDate, exceptionType: Int): CalendarDate {
+        val calendarDate = CalendarDate()
+        calendarDate.date = localDate
+        calendarDate.exception_type = exceptionType
+        return calendarDate
+    }
+
+    @Test
+    fun testCreateBitFieldFromService() {
+        val startDate = LocalDate.of(2019, 9, 5)
+        val endDate = LocalDate.of(2019, 9, 9)
+        val metaData = TimetableMetaData(startDate, endDate)
+        val serviceId = "1"
+        val aService = Service(serviceId)
+        aService.calendar = Calendar()
+        aService.calendar.start_date = startDate
+        aService.calendar.end_date = endDate
+        aService.calendar.sunday = 0
+        aService.calendar.monday = 1
+        aService.calendar.tuesday = 0
+        aService.calendar.wednesday = 1
+        aService.calendar.thursday = 0
+        aService.calendar.friday = 1
+        aService.calendar.saturday = 0
+
+        val dateInc = LocalDate.of(2019, 9, 7)
+        val dateExcl = LocalDate.of(2019, 9, 6)
+
+        aService.calendar_dates = mapOf(
+                dateInc to createCalendarDate(dateInc, 1),
+                dateExcl to createCalendarDate(dateExcl, 2)
+        )
+
+        val bitField = createBitFieldFromService(metaData, aService)
+        assertEquals(listOf(false, false, true, false, true), bitField)
+    }
+
+    @Test
+    fun testCreateBitFieldFromServiceTimetablePeriodNotSameAsServicePeriod() {
+        val startDate = LocalDate.of(2019, 9, 3)
+        val endDate = LocalDate.of(2019, 9, 11)
+        val metaData = TimetableMetaData(startDate, endDate)
+        val serviceId = "1"
+        val aService = Service(serviceId)
+        aService.calendar = Calendar()
+        aService.calendar.start_date = LocalDate.of(2019, 9, 5)
+        aService.calendar.end_date = LocalDate.of(2019, 9, 9)
+        aService.calendar.sunday = 0
+        aService.calendar.monday = 1
+        aService.calendar.tuesday = 0
+        aService.calendar.wednesday = 1
+        aService.calendar.thursday = 0
+        aService.calendar.friday = 1
+        aService.calendar.saturday = 0
+
+        val dateInc = LocalDate.of(2019, 9, 7)
+        val dateExcl = LocalDate.of(2019, 9, 6)
+
+        aService.calendar_dates = mapOf(
+                dateInc to createCalendarDate(dateInc, 1),
+                dateExcl to createCalendarDate(dateExcl, 2)
+        )
+
+        val bitField = createBitFieldFromService(metaData, aService)
+        assertEquals(listOf(false, false, false, false, true, false, true, false, false), bitField)
+    }
+
+    @Test
+    fun testCreateBitFieldFromServiceFailsBecauseStartDateOfServiceBeforeTimetablePeriod() {
+        val startDate = LocalDate.of(2019, 9, 5)
+        val endDate = LocalDate.of(2019, 9, 9)
+        val metaData = TimetableMetaData(startDate, endDate)
+        val serviceId = "1"
+        val aService = Service(serviceId)
+        aService.calendar = Calendar()
+        aService.calendar.start_date = startDate.minusDays(1)
+        aService.calendar.end_date = endDate
+        assertFailsWith<IllegalArgumentException> { createBitFieldFromService(metaData, aService) }
+    }
+
+    @Test
+    fun testCreateBitFieldFromServiceFailsBecauseEndDateOfServiceAfterTimetablePeriod() {
+        val startDate = LocalDate.of(2019, 9, 5)
+        val endDate = LocalDate.of(2019, 9, 9)
+        val metaData = TimetableMetaData(startDate, endDate)
+        val serviceId = "1"
+        val aService = Service(serviceId)
+        aService.calendar = Calendar()
+        aService.calendar.start_date = startDate
+        aService.calendar.end_date = endDate.plusDays(1)
+        assertFailsWith<IllegalArgumentException> { createBitFieldFromService(metaData, aService) }
     }
 
 

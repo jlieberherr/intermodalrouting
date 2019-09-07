@@ -1,18 +1,23 @@
 package ch.ttools.datastructures.pt
 
 import java.time.LocalDate
-import java.time.Period
+import java.time.temporal.ChronoUnit
 
 /**
  * Container for meta-data of a [Timetable].
  */
 class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate) {
     fun getNbDays(): Int {
-        return Period.between(startDate, endDate).days + 1
+        return getDayIndex(endDate)+ 1
     }
 
     fun getConstOperatingDayPeriod(id: Int, defaultValue: Boolean = true) =
             getConstOperatingDayPeriod(id, getNbDays(), defaultValue)
+
+    fun getDayIndex(date: LocalDate): Int {
+        if (date < startDate || date > endDate) throw IllegalArgumentException("$date is not between $startDate and $endDate")
+        return ChronoUnit.DAYS.between(startDate, date).toInt()
+    }
 }
 
 /**
@@ -79,6 +84,10 @@ class Timetable(val metaData: TimetableMetaData,
 
     fun getNbDays(): Int {
         return metaData.getNbDays()
+    }
+
+    fun getDayIndex(date: LocalDate): Int {
+        return metaData.getDayIndex(date)
     }
 
     val startDate = metaData.startDate

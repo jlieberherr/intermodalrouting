@@ -1,5 +1,6 @@
 package ch.ttools.datastructures.pt
 
+import java.lang.IllegalArgumentException
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,11 +26,11 @@ class TimetableTest {
 
     @Test
     fun testGetNbDays() {
-        val startDate = LocalDate.of(2019, 8, 28)
-        val endDate = LocalDate.of(2019, 8, 31)
+        val startDate = LocalDate.of(2018, 12, 9)
+        val endDate = LocalDate.of(2019, 12, 14)
         val metaData = TimetableMetaData(startDate, endDate)
         val tt = Timetable(metaData)
-        assertEquals(4, tt.getNbDays())
+        assertEquals(371, tt.getNbDays())
     }
 
     @Test
@@ -116,5 +117,18 @@ class TimetableTest {
         val tS2 = TripSection(Stop("2"), Stop("3"), 22, 30)
         val tC = TripConnector(tS1, tS2)
         assertFailsWith<IllegalStateException> { Timetable(metaData, tripConnectors = listOf(tC)) }
+    }
+
+    @Test
+    fun testGetDayIndex() {
+        val startDate = LocalDate.of(2018, 12, 9)
+        val endDate = LocalDate.of(2019, 12, 14)
+        val metaData = TimetableMetaData(startDate, endDate)
+        assertEquals(0, metaData.getDayIndex(startDate))
+        assertEquals(216, metaData.getDayIndex(LocalDate.of(2019, 7, 13)))
+        assertEquals(370, metaData.getDayIndex(endDate))
+        assertFailsWith<IllegalArgumentException> { metaData.getDayIndex(LocalDate.of(2018, 12, 8)) }
+        assertFailsWith<IllegalArgumentException> { metaData.getDayIndex(LocalDate.of(2019, 12, 15)) }
+
     }
 }

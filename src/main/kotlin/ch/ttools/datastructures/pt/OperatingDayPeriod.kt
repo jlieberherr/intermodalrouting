@@ -16,9 +16,7 @@ class OperatingDayPeriod(val id: Int, val operatingDays: BooleanArray) {
     private fun isOperationDay(dayIndex: Int): Boolean = operatingDays[dayIndex]
 
     fun isOperationDay(date: LocalDate, timetable: Timetable): Boolean {
-        if (!(timetable.startDate <= date && date <= timetable.endDate))
-            throw IllegalArgumentException("$date must be between ${timetable.startDate} and ${timetable.endDate}")
-        return isOperationDay(Period.between(timetable.startDate, date).days)
+        return isOperationDay(timetable.getDayIndex(date))
     }
 
     fun nbOperatingDays() = operatingDays.count { it }

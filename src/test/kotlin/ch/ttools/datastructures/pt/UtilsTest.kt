@@ -1,8 +1,8 @@
 package ch.ttools.datastructures.pt
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import org.junit.Assert
+import java.time.LocalDate
+import kotlin.test.*
 
 class UtilsTest {
     @Test
@@ -30,5 +30,29 @@ class UtilsTest {
         assertFailsWith<IllegalArgumentException> { hHMMSSToSeconds("-11:49:13") }
         assertFailsWith<IllegalArgumentException> { hHMMSSToSeconds("9:-15:18") }
         assertFailsWith<IllegalArgumentException> { hHMMSSToSeconds("9:3:-18") }
+    }
+
+    @Test
+    fun testLocalDateRange() {
+        val dates = mutableListOf<LocalDate>()
+        for (aDate in LocalDate.of(2019, 9, 28)..LocalDate.of(2019, 10, 2)) {
+            dates.add(aDate)
+        }
+        assertEquals(listOf(
+                LocalDate.of(2019, 9, 28),
+                LocalDate.of(2019, 9, 29),
+                LocalDate.of(2019, 9, 30),
+                LocalDate.of(2019, 10, 1),
+                LocalDate.of(2019, 10, 2)
+        ), dates.toList())
+    }
+
+    @Test
+    fun testLocalDateComparator() {
+        assertTrue { LocalDate.of(2019, 9, 28) <= LocalDate.of(2019, 10, 2) }
+        assertTrue { LocalDate.of(2019, 9, 28) <= LocalDate.of(2019, 9, 28) }
+        assertFalse { LocalDate.of(2019, 9, 28) < LocalDate.of(2019, 9, 28) }
+        assertFalse { LocalDate.of(2020, 9, 28) <= LocalDate.of(2019, 9, 28) }
+        assertTrue { LocalDate.of(2019, 9, 28) == LocalDate.of(2019, 9, 28) }
     }
 }
