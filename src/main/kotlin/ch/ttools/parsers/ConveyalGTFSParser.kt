@@ -66,32 +66,31 @@ fun GTFSFeed.toTimetable(): Timetable {
         val stopTimes = it.value.sortedBy { it.stop_sequence }
         val firstDep = stopTimes[0].departure_time
         val shift = firstDep - (firstDep.nonNegativeModulo(NUMBER_SECONDS_PER_DAY))
-        if (tripId != null) {
-            val serviceId = serviceIdPerTripId[tripId] ?: throw IllegalStateException("No service_id for trip_id $tripId.")
-            val newOperatingDayPeriodId: Int = newIdPerOldId[serviceId] ?: error("There must be a new id for every old id.")
-            val actOperatingDayPeriod = operatingDayPeriodPerNewId[newOperatingDayPeriodId] ?: error("There must be a OperatingDayPeriod for every new id.")
-            stopTimes.zipWithNext().forEach {
-                val fromStop = stopsPerId[it.first.stop_id]
-                if (fromStop != null) {
-                    val toStop = stopsPerId[it.second.stop_id]
-                    if (toStop != null) {
-                        tripSectionsPerTripId.getOrPut(tripId, ::mutableListOf) += TripSection(
-                                fromStop,
-                                toStop,
-                                it.first.departure_time - shift,
-                                it.second.arrival_time - shift,
-                                actOperatingDayPeriod,  // TODO(respect time shift)
-                                when (it.first.pickup_type) {
-                                    0, 2, 3 -> true
-                                    else -> false
-                                },
-                                when (it.second.drop_off_type) {
-                                    0, 2, 3 -> true
-                                    else -> false
-                                },
-                                operatorPerTripId[tripId] ?: Operator.DEFAULT_OPERATOR
-                        )
-                    }
+        val serviceId = serviceIdPerTripId[tripId] ?: throw IllegalStateException("No service_id for trip_id $tripId.")
+        val newOperatingDayPeriodId: Int = newIdPerOldId[serviceId] ?: error("There must be a new id for every old id.")
+        val actOperatingDayPeriod = operatingDayPeriodPerNewId[newOperatingDayPeriodId]
+                ?: error("There must be a OperatingDayPeriod for every new id.")
+        stopTimes.zipWithNext().forEach {
+            val fromStop = stopsPerId[it.first.stop_id]
+            if (fromStop != null) {
+                val toStop = stopsPerId[it.second.stop_id]
+                if (toStop != null) {
+                    tripSectionsPerTripId.getOrPut(tripId, ::mutableListOf) += TripSection(
+                            fromStop,
+                            toStop,
+                            it.first.departure_time - shift,
+                            it.second.arrival_time - shift,
+                            actOperatingDayPeriod,  // TODO(respect time shift)
+                            when (it.first.pickup_type) {
+                                0, 2, 3 -> true
+                                else -> false
+                            },
+                            when (it.second.drop_off_type) {
+                                0, 2, 3 -> true
+                                else -> false
+                            },
+                            operatorPerTripId[tripId] ?: Operator.DEFAULT_OPERATOR
+                    )
                 }
             }
         }
@@ -142,17 +141,15 @@ fun createBitFieldFromService(metaData: TimetableMetaData, service: Service): Li
 
 data class AggregateAndReindexBitFieldsResult(val bitFieldPerNewId: Map<Int, List<Boolean>>, val newIdPerOldId: Map<String, Int>)
 
-fun  aggregateSortAndReindexBitFields(bitFieldPerOldId: Map<String, List<Boolean>>): AggregateAndReindexBitFieldsResult {
-    val gpd = bitFieldPerOldId.toList().
-            groupBy( keySelector = { (_, bF) -> bF }, valueTransform = { (id, _) -> id }).
-            toList().sortedBy { aBF -> -aBF.first.count { it } }
+fun aggregateSortAndReindexBitFields(bitFieldPerOldId: Map<String, List<Boolean>>): AggregateAndReindexBitFieldsResult {
+    val gpd = bitFieldPerOldId.toList().groupBy(keySelector = { (_, bF) -> bF }, valueTransform = { (id, _) -> id }).toList().sortedBy { aBF -> -aBF.first.count { it } }
 
     val newIdPerOldId = mutableMapOf<String, Int>()
     val bFPerNewId = mutableMapOf<Int, List<Boolean>>()
 
     gpd.forEachIndexed { newId, (bF, oldIds) ->
         bFPerNewId[newId] = bF
-        oldIds.forEach { oldId -> newIdPerOldId[oldId] =  newId }
+        oldIds.forEach { oldId -> newIdPerOldId[oldId] = newId }
     }
     return AggregateAndReindexBitFieldsResult(bFPerNewId, newIdPerOldId)
 }
