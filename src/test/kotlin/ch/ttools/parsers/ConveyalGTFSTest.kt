@@ -69,8 +69,10 @@ class ConveyalGTFSTest {
         assertEquals(168, tt.footpaths.size)
         assertEquals(5, tt.operatorPerId.size)
         assertEquals(2272, tt.tripPerId.size)
-        assertEquals(LocalDate.of(2018, 12, 9), tt.startDate)
-        assertEquals(LocalDate.of(2019, 12, 14), tt.endDate)
+        val expStartDate = LocalDate.of(2018, 12, 9)
+        val expEndDate = LocalDate.of(2019, 12, 14)
+        assertEquals(expStartDate, tt.startDate)
+        assertEquals(expEndDate, tt.endDate)
 
         val aTrip = tt.tripPerId["1.TA.26-759-j19-1.1.R"] ?: error("")
         assertEquals("1.TA.26-759-j19-1.1.R", aTrip.id)
@@ -89,7 +91,14 @@ class ConveyalGTFSTest {
         assertEquals("8590902", aTrip.tripSections[7].fromStop.id)
         assertEquals("8590905", aTrip.tripSections[7].toStop.id)
 
-        // TODO("test operation days")
+        val metaData = TimetableMetaData(expStartDate, expEndDate)
+        val bitField = BooleanArray(metaData.getNbDays()) { false }
+        val incDateIndex = metaData.getDayIndex(LocalDate.of(2018, 12, 31))
+        bitField[incDateIndex] = true
+        val expODP = OperatingDayPeriod(0, bitField)
+        aTrip.tripSections.forEach {
+            assertEquals(expODP, it.operatingDays)
+        }
     }
 
     @Test
