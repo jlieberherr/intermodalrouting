@@ -50,14 +50,16 @@ fun GTFSFeed.toTimetable(): Timetable {
 
     val operatorPerTripId = this.trips.values.map { it.trip_id to operatorPerId[this.routes[it.route_id]?.agency_id] }.toMap()
 
+    val serviceIdPerTripId = this.trips.values.map { it.trip_id to it.service_id }.toMap()
+
     val bitFieldPerOldId = mutableMapOf<String, List<Boolean>>()
     // we work with a list because "equals" in arrays does not respect the content
     this.services.map { (oldId, service) ->
         if (bitFieldPerOldId.containsKey(oldId)) throw IllegalStateException("$oldId not unique.")
         bitFieldPerOldId[oldId] = createBitFieldFromService(metaData, service)
     }
-//    val (bitFieldPerNewId, newIdPerOldId) = aggregateSortAndReindexBitFields(bitFieldPerOldId)
-    val everyDayODP = metaData.getConstOperatingDayPeriod(1)
+    val (bitFieldPerNewId, newIdPerOldId) = aggregateSortAndReindexBitFields(bitFieldPerOldId)
+    val operatingDayPeriodPerNewId = bitFieldPerNewId.map { it.key to OperatingDayPeriod(it.key, it.value.toBooleanArray()) }.toMap()
     val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
     this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
         val tripId = it.key
@@ -65,6 +67,9 @@ fun GTFSFeed.toTimetable(): Timetable {
         val firstDep = stopTimes[0].departure_time
         val shift = firstDep - (firstDep.nonNegativeModulo(NUMBER_SECONDS_PER_DAY))
         if (tripId != null) {
+            val serviceId = serviceIdPerTripId[tripId] ?: throw IllegalStateException("No service_id for trip_id $tripId.")
+            val newOperatingDayPeriodId: Int = newIdPerOldId[serviceId] ?: error("There must be a new id for every old id.")
+            val actOperatingDayPeriod = operatingDayPeriodPerNewId[newOperatingDayPeriodId] ?: error("There must be a OperatingDayPeriod for every new id.")
             stopTimes.zipWithNext().forEach {
                 val fromStop = stopsPerId[it.first.stop_id]
                 if (fromStop != null) {
@@ -75,7 +80,7 @@ fun GTFSFeed.toTimetable(): Timetable {
                                 toStop,
                                 it.first.departure_time - shift,
                                 it.second.arrival_time - shift,
-                                everyDayODP, // TODO("not implemented yet; respect time shift!!)
+                                actOperatingDayPeriod,  // TODO(respect time shift)
                                 when (it.first.pickup_type) {
                                     0, 2, 3 -> true
                                     else -> false
@@ -102,7 +107,7 @@ fun GTFSFeed.toTimetable(): Timetable {
             footpaths = footpaths,
             operatorPerId = operatorPerId,
             tripPerId = tripPerId,
-            operatingDayPeriodPerId = mapOf(everyDayODP.id to everyDayODP)
+            operatingDayPeriodPerId = operatingDayPeriodPerNewId
     )
 }
 
