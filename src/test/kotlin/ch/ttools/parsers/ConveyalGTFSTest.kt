@@ -2,6 +2,7 @@ package ch.ttools.parsers
 
 import ch.ttools.PATH_SAMPLE_GTFS_FEED
 import ch.ttools.PATH_SAMPLE_GTFS_FEED_SMALL_CH
+import ch.ttools.datastructures.pt.OperatingDayPeriod
 import ch.ttools.datastructures.pt.TimetableMetaData
 import ch.ttools.datastructures.pt.hHMMSSToSeconds
 import com.conveyal.gtfs.GTFSFeed
@@ -25,8 +26,10 @@ class ConveyalGTFSTest {
         val tt = parseGTFS(PATH_SAMPLE_GTFS_FEED).toTimetable()
         assertEquals(9, tt.stopPerId.values.size)
         assertEquals(0, tt.footpaths.size)
-        assertEquals(LocalDate.of(2007, 1, 1), tt.startDate)
-        assertEquals(LocalDate.of(2010, 12, 31), tt.endDate)
+        val expStartDate = LocalDate.of(2007, 1, 1)
+        val expEndDate = LocalDate.of(2010, 12, 31)
+        assertEquals(expStartDate, tt.startDate)
+        assertEquals(expEndDate, tt.endDate)
         assertEquals(11, tt.tripPerId.size)
         val aTrip = tt.tripPerId["CITY1"] ?: error("")
         assertEquals("CITY1", aTrip.id)
@@ -49,7 +52,14 @@ class ConveyalGTFSTest {
         assertEquals("DTA", aTrip.tripSections[2].operator.id)
         assertEquals("DTA", aTrip.tripSections[3].operator.id)
 
-        // TODO("test operation days")
+        val metaData = TimetableMetaData(expStartDate, expEndDate)
+        val bitField = BooleanArray(metaData.getNbDays()) { true }
+        val exclDateIndex = metaData.getDayIndex(LocalDate.of(2007, 6, 4))
+        bitField[exclDateIndex] = false
+        val expODP = OperatingDayPeriod(0, bitField)
+        aTrip.tripSections.forEach {
+            assertEquals(expODP, it.operatingDays)
+        }
     }
 
     @Test
