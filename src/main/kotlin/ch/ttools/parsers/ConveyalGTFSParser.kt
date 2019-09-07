@@ -48,7 +48,9 @@ fun GTFSFeed.toTimetable(): Timetable {
     }
     val operatorPerId = this.agency.values.map { it.agency_id to Operator(it.agency_id, it.agency_name) }.toMap()
 
-    val operatorPerTripId = this.trips.values.map { it.trip_id to operatorPerId[this.routes[it.route_id]?.agency_id] }.toMap()
+    val operatorPerTripId = this.trips.values.map {
+        it.trip_id to operatorPerId[this.routes[it.route_id]?.agency_id]
+    }.toMap()
 
     val serviceIdPerTripId = this.trips.values.map { it.trip_id to it.service_id }.toMap()
 
@@ -59,7 +61,9 @@ fun GTFSFeed.toTimetable(): Timetable {
         bitFieldPerOldId[oldId] = createBitFieldFromService(metaData, service)
     }
     val (bitFieldPerNewId, newIdPerOldId) = aggregateSortAndReindexBitFields(bitFieldPerOldId)
-    val operatingDayPeriodPerNewId = bitFieldPerNewId.map { it.key to OperatingDayPeriod(it.key, it.value.toBooleanArray()) }.toMap()
+    val operatingDayPeriodPerNewId = bitFieldPerNewId.map {
+        it.key to OperatingDayPeriod(it.key, it.value.toBooleanArray())
+    }.toMap()
     val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
     this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
         val tripId = it.key
@@ -139,10 +143,13 @@ fun createBitFieldFromService(metaData: TimetableMetaData, service: Service): Li
     return bitField
 }
 
-data class AggregateAndReindexBitFieldsResult(val bitFieldPerNewId: Map<Int, List<Boolean>>, val newIdPerOldId: Map<String, Int>)
+data class AggregateAndReindexBitFieldsResult(val bitFieldPerNewId: Map<Int, List<Boolean>>,
+                                              val newIdPerOldId: Map<String, Int>)
 
 fun aggregateSortAndReindexBitFields(bitFieldPerOldId: Map<String, List<Boolean>>): AggregateAndReindexBitFieldsResult {
-    val gpd = bitFieldPerOldId.toList().groupBy(keySelector = { (_, bF) -> bF }, valueTransform = { (id, _) -> id }).toList().sortedBy { aBF -> -aBF.first.count { it } }
+    val gpd = bitFieldPerOldId.toList().groupBy(
+            keySelector = { (_, bF) -> bF },
+            valueTransform = { (id, _) -> id }).toList().sortedBy { aBF -> -aBF.first.count { it } }
 
     val newIdPerOldId = mutableMapOf<String, Int>()
     val bFPerNewId = mutableMapOf<Int, List<Boolean>>()
