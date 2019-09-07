@@ -84,7 +84,9 @@ fun GTFSFeed.toTimetable(): Timetable {
                             toStop,
                             it.first.departure_time - shift,
                             it.second.arrival_time - shift,
-                            actOperatingDayPeriod,  // TODO(respect time shift)
+                            // TODO(respect time shift, see type Time in
+                            //  https://developers.google.com/transit/gtfs/reference/#field-types)
+                            actOperatingDayPeriod,
                             when (it.first.pickup_type) {
                                 0, 2, 3 -> true
                                 else -> false
