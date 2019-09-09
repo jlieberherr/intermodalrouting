@@ -3,8 +3,11 @@ package ch.ttools.parsers
 import ch.ttools.datastructures.pt.*
 import com.conveyal.gtfs.GTFSFeed
 import com.conveyal.gtfs.model.Service
+import mu.KotlinLogging
 import java.time.DayOfWeek
 import java.util.zip.ZipFile
+
+private val log = KotlinLogging.logger {}
 
 fun main(args: Array<String>) {
     parseGTFS(args[0]).toTimetable()
@@ -21,6 +24,8 @@ fun parseGTFS(path: String): GTFSFeed {
  * @return the timetable.
  */
 fun GTFSFeed.toTimetable(): Timetable {
+    log.info { "Start transforming GTFS-feed to Timetable" }
+    val startTime = System.currentTimeMillis()
     // if start or end date are not defined in feed-info, pick first and last date from dates of service
     val startDate = this.getFeedInfo()?.feed_start_date ?: this.datesOfService?.min()
     ?: throw IllegalStateException("no start date defined in feed")
@@ -64,6 +69,7 @@ fun GTFSFeed.toTimetable(): Timetable {
         it.key to OperatingDayPeriod(it.key, it.value.toBooleanArray())
     }.toMap()
     val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
+    log.info("Start processing stop_times")
     this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
         val tripId = it.key
         val stopTimes = it.value.sortedBy { it.stop_sequence }
@@ -93,8 +99,8 @@ fun GTFSFeed.toTimetable(): Timetable {
             }
         }
     }
-
-
+    log.info("End processing stop_times")
+    log.info("Start processing trips")
     val tripPerId = this.trips.values.map {
         val serviceId = serviceIdPerTripId[it.trip_id]
                 ?: throw IllegalStateException("No service_id for trip_id ${it.trip_id}.")
@@ -110,8 +116,9 @@ fun GTFSFeed.toTimetable(): Timetable {
     }.toMap()
     // TODO(respect time shift, see type Time in
     //  https://developers.google.com/transit/gtfs/reference/#field-types)
+    log.info("End Start processing trips")
 
-    return Timetable(
+    val tt = Timetable(
             metaData,
             stopPerId = stopsPerId,
             footpaths = footpaths,
@@ -119,6 +126,8 @@ fun GTFSFeed.toTimetable(): Timetable {
             tripPerId = tripPerId,
             operatingDayPeriodPerId = operatingDayPeriodPerNewId
     )
+    logWithTime("End transforming GTFS-feed to Timetable", startTime)
+    return tt
 }
 
 fun createBitFieldFromService(metaData: TimetableMetaData, service: Service): List<Boolean> {

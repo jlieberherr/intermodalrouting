@@ -1,7 +1,10 @@
 package ch.ttools.datastructures.pt
 
+import mu.KotlinLogging
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+
+private val log = KotlinLogging.logger {}
 
 /**
  * Container for meta-data of a [Timetable].
@@ -28,6 +31,8 @@ class Timetable(val metaData: TimetableMetaData,
                 val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
                 val tripConnectors: List<TripConnector> = listOf()) {
     init {
+        log.info { "Start validating Timetable" }
+        val startTime = System.currentTimeMillis()
         fun <T> checkContained(setToBeContained: Set<T>, setToContain: Set<T>,
                                classToTest: String?, colNameToBeContained: String, colNameToContain: String) {
             val diff = setToBeContained.minus(setToContain)
@@ -71,6 +76,7 @@ class Timetable(val metaData: TimetableMetaData,
                 throw IllegalStateException("$oDP " + "contains ${oDP.operatingDays.size} days, " +
                         "but ${Timetable::class.simpleName} contains ${getNbDays()} days")
         }
+        logWithTime("End validating Timetable", startTime)
     }
 
     fun getNbDays(): Int {
