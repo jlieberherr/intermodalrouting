@@ -24,8 +24,7 @@ fun parseGTFS(path: String): GTFSFeed {
  * @return the timetable.
  */
 fun GTFSFeed.toTimetable(): Timetable {
-    log.info { "Start transforming GTFS-feed to Timetable" }
-    val startTime = System.currentTimeMillis()
+    log.info { LogEntryManager.startLogEntry("transforming GTFS-feed to Timetable") }
     // if start or end date are not defined in feed-info, pick first and last date from dates of service
     val startDate = this.getFeedInfo()?.feed_start_date ?: this.datesOfService?.min()
     ?: throw IllegalStateException("no start date defined in feed")
@@ -69,7 +68,7 @@ fun GTFSFeed.toTimetable(): Timetable {
         it.key to OperatingDayPeriod(it.key, it.value.toBooleanArray())
     }.toMap()
     val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
-    log.info("Start processing stop_times")
+    log.info { LogEntryManager.startLogEntry("processing stop_times") }
     this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
         val tripId = it.key
         val stopTimes = it.value.sortedBy { it.stop_sequence }
@@ -99,8 +98,8 @@ fun GTFSFeed.toTimetable(): Timetable {
             }
         }
     }
-    log.info("End processing stop_times")
-    log.info("Start processing trips")
+    log.info { LogEntryManager.endLogEntry() }
+    log.info { LogEntryManager.startLogEntry("processing trips") }
     val tripPerId = this.trips.values.map {
         val serviceId = serviceIdPerTripId[it.trip_id]
                 ?: throw IllegalStateException("No service_id for trip_id ${it.trip_id}.")
@@ -116,7 +115,7 @@ fun GTFSFeed.toTimetable(): Timetable {
     }.toMap()
     // TODO(respect time shift, see type Time in
     //  https://developers.google.com/transit/gtfs/reference/#field-types)
-    log.info("End Start processing trips")
+    log.info { LogEntryManager.endLogEntry() }
 
     val tt = Timetable(
             metaData,
@@ -126,7 +125,7 @@ fun GTFSFeed.toTimetable(): Timetable {
             tripPerId = tripPerId,
             operatingDayPeriodPerId = operatingDayPeriodPerNewId
     )
-    logWithTime("End transforming GTFS-feed to Timetable", startTime)
+    log.info { LogEntryManager.endLogEntry() }
     return tt
 }
 

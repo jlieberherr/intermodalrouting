@@ -31,8 +31,7 @@ class Timetable(val metaData: TimetableMetaData,
                 val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
                 val tripConnectors: List<TripConnector> = listOf()) {
     init {
-        log.info { "Start validating Timetable" }
-        val startTime = System.currentTimeMillis()
+        log.info { LogEntryManager.startLogEntry("validating Timetable") }
         fun <T> checkContained(setToBeContained: Set<T>, setToContain: Set<T>,
                                classToTest: String?, colNameToBeContained: String, colNameToContain: String) {
             val diff = setToBeContained.minus(setToContain)
@@ -76,7 +75,7 @@ class Timetable(val metaData: TimetableMetaData,
                 throw IllegalStateException("$oDP " + "contains ${oDP.operatingDays.size} days, " +
                         "but ${Timetable::class.simpleName} contains ${getNbDays()} days")
         }
-        logWithTime("End validating Timetable", startTime)
+        log.info { LogEntryManager.endLogEntry() }
     }
 
     fun getNbDays(): Int {
