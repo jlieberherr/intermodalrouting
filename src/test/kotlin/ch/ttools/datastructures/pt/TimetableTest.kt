@@ -1,6 +1,5 @@
 package ch.ttools.datastructures.pt
 
-import java.lang.IllegalArgumentException
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,7 +71,7 @@ class TimetableTest {
         val stop1 = Stop("1")
         val stop2 = Stop("2")
         val sBB = Operator("SBB")
-        val aTrip = Trip("t1", listOf(TripSection(stop1, stop2, 10, 20, operator = sBB)))
+        val aTrip = Trip("t1", listOf(TripSection(stop1, stop2, 10, 20)), operator = sBB)
         val tripsPerId = mapOf(aTrip.id to aTrip)
         val stopsPerId = mapOf(stop1.id to stop1, stop2.id to stop2)
         assertFailsWith<IllegalStateException> {
@@ -88,7 +87,7 @@ class TimetableTest {
         val stop1 = Stop("1")
         val stop2 = Stop("2")
         val oDP = getConstOperatingDayPeriod(1, metaData.getNbDays(), true)
-        val aTrip = Trip("t1", listOf(TripSection(stop1, stop2, 10, 20, operatingDays = oDP)))
+        val aTrip = Trip("t1", listOf(TripSection(stop1, stop2, 10, 20)), operatingDays = oDP)
         val tripsPerId = mapOf(aTrip.id to aTrip)
         val stopsPerId = mapOf(stop1.id to stop1, stop2.id to stop2)
         assertFailsWith<IllegalStateException> {

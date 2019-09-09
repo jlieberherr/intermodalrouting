@@ -48,18 +48,14 @@ class ConveyalGTFSTest {
         assertEquals("DADAN", aTrip.tripSections[3].fromStop.id)
         assertEquals("EMSI", aTrip.tripSections[3].toStop.id)
 
-        assertEquals("DTA", aTrip.tripSections[0].operator.id)
-        assertEquals("DTA", aTrip.tripSections[2].operator.id)
-        assertEquals("DTA", aTrip.tripSections[3].operator.id)
+        assertEquals("DTA", aTrip.operator.id)
 
         val metaData = TimetableMetaData(expStartDate, expEndDate)
         val bitField = BooleanArray(metaData.getNbDays()) { true }
         val exclDateIndex = metaData.getDayIndex(LocalDate.of(2007, 6, 4))
         bitField[exclDateIndex] = false
         val expODP = OperatingDayPeriod(0, bitField)
-        aTrip.tripSections.forEach {
-            assertEquals(expODP, it.operatingDays)
-        }
+        assertEquals(expODP, aTrip.operatingDays)
     }
 
     @Test
@@ -96,9 +92,7 @@ class ConveyalGTFSTest {
         val incDateIndex = metaData.getDayIndex(LocalDate.of(2018, 12, 31))
         bitField[incDateIndex] = true
         val expODP = OperatingDayPeriod(0, bitField)
-        aTrip.tripSections.forEach {
-            assertEquals(expODP, it.operatingDays)
-        }
+        assertEquals(expODP, aTrip.operatingDays)
     }
 
     @Test
@@ -120,7 +114,7 @@ class ConveyalGTFSTest {
         assertEquals(mapOf(0 to bF4, 1 to bF1, 2 to bF2), bitFieldPerNewId)
     }
 
-    fun createCalendarDate(localDate: LocalDate, exceptionType: Int): CalendarDate {
+    private fun createCalendarDate(localDate: LocalDate, exceptionType: Int): CalendarDate {
         val calendarDate = CalendarDate()
         calendarDate.date = localDate
         calendarDate.exception_type = exceptionType

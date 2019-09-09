@@ -6,7 +6,6 @@ import com.conveyal.gtfs.model.Service
 import java.time.DayOfWeek
 import java.util.zip.ZipFile
 
-
 fun main(args: Array<String>) {
     parseGTFS(args[0]).toTimetable()
 }
@@ -70,10 +69,7 @@ fun GTFSFeed.toTimetable(): Timetable {
         val stopTimes = it.value.sortedBy { it.stop_sequence }
         val firstDep = stopTimes[0].departure_time
         val shift = firstDep - (firstDep.nonNegativeModulo(NUMBER_SECONDS_PER_DAY))
-        val serviceId = serviceIdPerTripId[tripId] ?: throw IllegalStateException("No service_id for trip_id $tripId.")
-        val newOperatingDayPeriodId: Int = newIdPerOldId[serviceId] ?: error("There must be a new id for every old id.")
-        val actOperatingDayPeriod = operatingDayPeriodPerNewId[newOperatingDayPeriodId]
-                ?: error("There must be a OperatingDayPeriod for every new id.")
+
         stopTimes.zipWithNext().forEach {
             val fromStop = stopsPerId[it.first.stop_id]
             if (fromStop != null) {
@@ -84,9 +80,6 @@ fun GTFSFeed.toTimetable(): Timetable {
                             toStop,
                             it.first.departure_time - shift,
                             it.second.arrival_time - shift,
-                            // TODO(respect time shift, see type Time in
-                            //  https://developers.google.com/transit/gtfs/reference/#field-types)
-                            actOperatingDayPeriod,
                             when (it.first.pickup_type) {
                                 0, 2, 3 -> true
                                 else -> false
@@ -94,17 +87,29 @@ fun GTFSFeed.toTimetable(): Timetable {
                             when (it.second.drop_off_type) {
                                 0, 2, 3 -> true
                                 else -> false
-                            },
-                            operatorPerTripId[tripId] ?: Operator.DEFAULT_OPERATOR
+                            }
                     )
                 }
             }
         }
     }
 
+
     val tripPerId = this.trips.values.map {
-        it.trip_id to Trip(it.trip_id, tripSectionsPerTripId.getOrPut(it.trip_id, ::mutableListOf).toList())
+        val serviceId = serviceIdPerTripId[it.trip_id]
+                ?: throw IllegalStateException("No service_id for trip_id ${it.trip_id}.")
+        val newOperatingDayPeriodId: Int = newIdPerOldId[serviceId] ?: error("There must be a new id for every old id.")
+        val actOperatingDayPeriod = operatingDayPeriodPerNewId[newOperatingDayPeriodId]
+                ?: error("There must be a OperatingDayPeriod for every new id.")
+        it.trip_id to Trip(
+                it.trip_id,
+                tripSectionsPerTripId.getOrPut(it.trip_id, ::mutableListOf).toList(),
+                operatingDays = actOperatingDayPeriod,
+                operator = operatorPerTripId[it.trip_id] ?: error("No Operator for Trip ${it.trip_id}")
+        )
     }.toMap()
+    // TODO(respect time shift, see type Time in
+    //  https://developers.google.com/transit/gtfs/reference/#field-types)
 
     return Timetable(
             metaData,

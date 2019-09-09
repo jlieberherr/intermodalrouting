@@ -1,6 +1,5 @@
 package ch.ttools.datastructures.pt
 
-import org.junit.Assert
 import java.time.LocalDate
 import kotlin.test.*
 
@@ -30,6 +29,19 @@ class UtilsTest {
         assertFailsWith<IllegalArgumentException> { hHMMSSToSeconds("-11:49:13") }
         assertFailsWith<IllegalArgumentException> { hHMMSSToSeconds("9:-15:18") }
         assertFailsWith<IllegalArgumentException> { hHMMSSToSeconds("9:3:-18") }
+    }
+
+    @Test
+    fun testSecondsToHHMMSS() {
+        assertEquals("05:23:15",
+                secondsToHHMMSS(5 * NUMBER_SECONDS_PER_HOUR + 23 * NUMBER_SECONDS_PER_MINUTE + 15))
+        assertEquals("26:59:59",
+                secondsToHHMMSS(26 * NUMBER_SECONDS_PER_HOUR + 59 * NUMBER_SECONDS_PER_MINUTE + 59))
+        assertEquals("15:00:00",
+                secondsToHHMMSS(15 * NUMBER_SECONDS_PER_HOUR + 0 * NUMBER_SECONDS_PER_MINUTE + 0))
+        assertEquals("21:49:56",
+                secondsToHHMMSS(78596))
+        assertFailsWith<IllegalArgumentException> { secondsToHHMMSS(-12) }
     }
 
     @Test

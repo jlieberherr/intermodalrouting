@@ -23,6 +23,14 @@ fun hHMMSSToSeconds(hHMMSS: String): Int {
     return NUMBER_SECONDS_PER_HOUR * h + NUMBER_SECONDS_PER_MINUTE * m + s
 }
 
+fun secondsToHHMMSS(seconds: Int): String {
+    if (seconds < 0) throw IllegalArgumentException("Argument mus be non-negative, but is $seconds.")
+    val secs = seconds % NUMBER_SECONDS_PER_MINUTE
+    val mins = (seconds - secs) % NUMBER_SECONDS_PER_HOUR / NUMBER_SECONDS_PER_MINUTE
+    val hrs = (seconds - mins * NUMBER_SECONDS_PER_MINUTE - secs) / NUMBER_SECONDS_PER_HOUR
+    return listOf(hrs, mins, secs).joinToString(":") { String.format("%02d", it) }
+}
+
 class DateRange(val start: LocalDate, val end: LocalDate): Iterable<LocalDate> {
     override fun iterator(): Iterator<LocalDate> = object: Iterator<LocalDate> {
         var next = start

@@ -1,5 +1,9 @@
 package ch.ttools.datastructures.pt
 
+import mu.KotlinLogging
+
+private val log = KotlinLogging.logger {}
+
 /**
  * Represents a public transit trip (i.e. a vehicle running over a sequence of [TripSection]s).
  *
@@ -10,7 +14,11 @@ package ch.ttools.datastructures.pt
  * - The departure-time of the first [TripSection] must be >= 0 and < 24 * 60 * 60.
  * - All times refer to the time zone of the [Operator] of the first [TripSection].
  */
-class Trip(val id: String, val tripSections: List<TripSection>, val tripType: TripType = TripType.UNDEFINED) {
+class Trip(val id: String,
+           val tripSections: List<TripSection>,
+           val operator: Operator = Operator.DEFAULT_OPERATOR,
+           val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
+           val tripType: TripType = TripType.UNDEFINED) {
     init {
         tripSections.forEachIndexed { ind, tS ->
             if (tS.dep > tS.arr) throw IllegalStateException("dep (${tS.dep}) in " +
@@ -22,10 +30,22 @@ class Trip(val id: String, val tripSections: List<TripSection>, val tripType: Tr
             if (actTS.toStop != nextTS.fromStop) throw IllegalStateException("to-Stop (${actTS.toStop} of $ind-th " +
                     "TripSection in Trip $id doesn't equal from-Stop (${nextTS.fromStop}) of ${ind + 1}-th TripSection")
         }
-        if (tripSections[0].dep < 0 || tripSections[0].dep >= NUMBER_SECONDS_PER_DAY) throw IllegalStateException(
-                "departure-time of first ${TripSection::class.simpleName} in ${Trip::class.simpleName} with ${::id.name}" +
-                        " $id must be >= 0 and " + "< $NUMBER_SECONDS_PER_DAY, but is ${tripSections[0].dep}.")
+        if (tripSections.isEmpty()) log.warn { "Trip with id=$id has no TripSections." }
+        else {
+            if (tripSections[0].dep < 0 || tripSections[0].dep >= NUMBER_SECONDS_PER_DAY) throw IllegalStateException(
+                    "departure-time of first ${TripSection::class.simpleName} in ${Trip::class.simpleName} with ${::id.name}" +
+                            " $id must be >= 0 and " + "< $NUMBER_SECONDS_PER_DAY, but is ${tripSections[0].dep}.")
+        }
         tripSections.forEach { it.trip = this }
+    }
+
+    override fun toString(): String {
+        return "Trip(id='$id', " +
+                "tripType=$tripType)" +
+                "firstStop=${tripSections[0].fromStop}, dep=${secondsToHHMMSS(tripSections[0].dep)}, " +
+                "lastStop=${tripSections[-1].toStop}, arr=${secondsToHHMMSS(tripSections[-1].arr)}, " +
+                "#TripSections=${tripSections.size}" +
+                "#OperatingDays=${operatingDays.nbOperatingDays()}"
     }
 }
 
@@ -41,7 +61,11 @@ enum class TripType(val id: Int, val typeName: String) {
     CABLE_CAR(5, "Cable car"),
     GONDOLA(6, "Gondola"),
     FUNICULAR(7, "Funicular"),
-    UNDEFINED(99, "undefined")
+    UNDEFINED(99, "undefined");
+
+    override fun toString(): String {
+        return "TripType(id=$id, typeName='$typeName')"
+    }
 }
 
 /**
@@ -54,10 +78,8 @@ class TripSection(fromStop: Stop,
                   toStop: Stop,
                   val dep: Int,
                   val arr: Int,
-                  val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
                   val boardingAllowed: Boolean = true,
-                  val alightingAllowed: Boolean = true,
-                  val operator: Operator = Operator.DEFAULT_OPERATOR)
+                  val alightingAllowed: Boolean = true)
     : Section(fromStop, toStop) {
 
     var trip: Trip? = null
@@ -71,8 +93,12 @@ class TripSection(fromStop: Stop,
         }
 
     override fun toString(): String {
-        return "TripSection(fromStop=$fromStop, toStop=$toStop, dep=$dep, arr=$arr, " +
-                "nbOperatingDays=${operatingDays.nbOperatingDays()})"
+        return "TripSection(" +
+                "tripId=${trip?.id}" +
+                "fromStop=$fromStop, toStop=$toStop, dep=$dep, arr=$arr, " +
+                (if (boardingAllowed) "" else "boardingAllowed=$boardingAllowed") +
+                (if (alightingAllowed) "" else "alightingAllowed=$alightingAllowed") + ")"
+
     }
 }
 

@@ -11,9 +11,6 @@ class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate) {
         return getDayIndex(endDate)+ 1
     }
 
-    fun getConstOperatingDayPeriod(id: Int, defaultValue: Boolean = true) =
-            getConstOperatingDayPeriod(id, getNbDays(), defaultValue)
-
     fun getDayIndex(date: LocalDate): Int {
         if (date < startDate || date > endDate) throw IllegalArgumentException("$date is not between $startDate and $endDate")
         return ChronoUnit.DAYS.between(startDate, date).toInt()
@@ -61,17 +58,11 @@ class Timetable(val metaData: TimetableMetaData,
         // all Stops in a TripConnector are in stopPerId
         // (because we test before, that all Stops in a TripSection of a Trip are in stopPerId).
 
-        val allOperatorsInTrips = tripPerId.values.flatMap { t ->
-            t.tripSections.map { tS ->
-                tS.operator
-            }
-        }.toSet()
+        val allOperatorsInTrips = tripPerId.values.map { it.operator }.toSet()
         checkContained(allOperatorsInTrips, operatorPerId.values.toSet(),
                 Operator::class.simpleName, ::tripPerId.name, ::operatorPerId.name)
 
-        val allOperationDayPeriodsInTrips = tripPerId.values.flatMap { t ->
-            t.tripSections.map { tS -> tS.operatingDays }
-        }.toSet()
+        val allOperationDayPeriodsInTrips = tripPerId.values.map { it.operatingDays }.toSet()
         checkContained(allOperationDayPeriodsInTrips, operatingDayPeriodPerId.values.toSet(),
                 OperatingDayPeriod::class.simpleName, ::tripPerId.name, ::operatingDayPeriodPerId.name)
 

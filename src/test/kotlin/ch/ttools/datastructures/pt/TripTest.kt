@@ -18,6 +18,10 @@ class TripTest {
         assertNull(secondTripSection.trip)
         val trip = Trip("1", listOf(firstTripSection, secondTripSection))
         assertEquals("1", trip.id)
+        assertEquals(OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD, trip.operatingDays)
+        assertEquals(Operator.DEFAULT_OPERATOR, trip.operator)
+        assertEquals(TripType.UNDEFINED, trip.tripType)
+        assertEquals(TripType.UNDEFINED.typeName, trip.tripType.typeName)
         assertEquals(firstTripSection, trip.tripSections[0])
         assertEquals(secondTripSection, trip.tripSections[1])
         assertEquals(TripType.UNDEFINED, trip.tripType)
@@ -67,5 +71,14 @@ class TripTest {
         assertFailsWith<IllegalStateException> {
             Trip("1", listOf(TripSection(Stop("1"), Stop("2"), 24 * 60 * 60, 3000000)))
         }
+    }
+
+    @Test
+    fun testTripConstructor2() {
+        val operatingDays = OperatingDayPeriod(1, booleanArrayOf(true, false))
+        val anOperator = Operator("1")
+        val trip = Trip("1", listOf(), operator = anOperator, operatingDays = operatingDays)
+        assertEquals(operatingDays, trip.operatingDays)
+        assertEquals(anOperator, trip.operator)
     }
 }
