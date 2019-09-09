@@ -45,6 +45,14 @@ class UtilsTest {
     }
 
     @Test
+    fun testMillisToHHMMSS() {
+        assertEquals("02:23:45.089",
+                millisToHHMMSS(((2 * NUMBER_SECONDS_PER_HOUR + 23 * NUMBER_SECONDS_PER_MINUTE + 45) * 1000 + 89).toLong()))
+        assertEquals("00:00:00.139", millisToHHMMSS((139).toLong()))
+        assertEquals("00:00:00.009", millisToHHMMSS((9).toLong()))
+    }
+
+    @Test
     fun testLocalDateRange() {
         val dates = mutableListOf<LocalDate>()
         for (aDate in LocalDate.of(2019, 9, 28)..LocalDate.of(2019, 10, 2)) {

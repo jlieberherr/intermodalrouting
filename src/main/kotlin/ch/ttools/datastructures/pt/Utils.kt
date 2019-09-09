@@ -35,6 +35,12 @@ fun secondsToHHMMSS(seconds: Int): String {
     return listOf(hrs, mins, secs).joinToString(":") { String.format("%02d", it) }
 }
 
+fun millisToHHMMSS(millis: Long): String {
+    val mills = millis % 1000
+    val seconds = ((millis - mills) / 1000).toInt()
+    return "${secondsToHHMMSS(seconds)}.${String.format("%03d", mills)}"
+}
+
 class DateRange(val start: LocalDate, val end: LocalDate) : Iterable<LocalDate> {
     override fun iterator(): Iterator<LocalDate> = object : Iterator<LocalDate> {
         var next = start
