@@ -65,7 +65,7 @@ class TripTest {
 
     @Test
     fun testTripConstructor2() {
-        val operatingDays = OperatingDayPeriod(1, booleanArrayOf(true, false))
+        val operatingDays = OperatingDayPeriod(1, listOf(true, false))
         val anOperator = Operator("1")
         val trip = Trip("1", listOf(), operator = anOperator, operatingDays = operatingDays)
         assertEquals(operatingDays, trip.operatingDays)

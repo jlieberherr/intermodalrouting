@@ -51,7 +51,7 @@ class ConveyalGTFSTest {
         assertEquals("DTA", aTrip.operator.id)
 
         val metaData = TimetableMetaData(expStartDate, expEndDate)
-        val bitField = BooleanArray(metaData.getNbDays()) { true }
+        val bitField = MutableList(metaData.getNbDays()) { true }
         val exclDateIndex = metaData.getDayIndex(LocalDate.of(2007, 6, 4))
         bitField[exclDateIndex] = false
         val expODP = OperatingDayPeriod(0, bitField)
@@ -88,7 +88,7 @@ class ConveyalGTFSTest {
         assertEquals("8590905", aTrip.tripSections[7].toStop.id)
 
         val metaData = TimetableMetaData(expStartDate, expEndDate)
-        val bitField = BooleanArray(metaData.getNbDays()) { false }
+        val bitField = MutableList(metaData.getNbDays()) { false }
         val incDateIndex = metaData.getDayIndex(LocalDate.of(2018, 12, 31))
         bitField[incDateIndex] = true
         val expODP = OperatingDayPeriod(0, bitField)

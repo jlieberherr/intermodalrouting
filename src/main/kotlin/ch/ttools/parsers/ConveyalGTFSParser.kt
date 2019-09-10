@@ -65,7 +65,7 @@ fun GTFSFeed.toTimetable(): Timetable {
     }
     val (bitFieldPerNewId, newIdPerOldId) = aggregateSortAndReindexBitFields(bitFieldPerOldId)
     val operatingDayPeriodPerNewId = bitFieldPerNewId.map {
-        it.key to OperatingDayPeriod(it.key, it.value.toBooleanArray())
+        it.key to OperatingDayPeriod(it.key, it.value)
     }.toMap()
     val tripSectionsPerTripId = mutableMapOf<String, MutableList<TripSection>>()
     log.info { LogEntryManager.startLogEntry("processing stop_times") }
