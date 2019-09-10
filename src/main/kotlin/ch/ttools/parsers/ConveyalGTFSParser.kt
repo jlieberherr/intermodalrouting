@@ -72,9 +72,6 @@ fun GTFSFeed.toTimetable(): Timetable {
     this.stop_times.values.groupBy { it.trip_id }.forEach { it ->
         val tripId = it.key
         val stopTimes = it.value.sortedBy { it.stop_sequence }
-        val firstDep = stopTimes[0].departure_time
-        val shift = firstDep - (firstDep.nonNegativeModulo(NUMBER_SECONDS_PER_DAY))
-
         stopTimes.zipWithNext().forEach {
             val fromStop = stopsPerId[it.first.stop_id]
             if (fromStop != null) {
@@ -83,8 +80,8 @@ fun GTFSFeed.toTimetable(): Timetable {
                     tripSectionsPerTripId.getOrPut(tripId, ::mutableListOf) += TripSection(
                             fromStop,
                             toStop,
-                            it.first.departure_time - shift,
-                            it.second.arrival_time - shift,
+                            it.first.departure_time,
+                            it.second.arrival_time,
                             when (it.first.pickup_type) {
                                 0, 2, 3 -> true
                                 else -> false
@@ -113,8 +110,6 @@ fun GTFSFeed.toTimetable(): Timetable {
                 operator = operatorPerTripId[it.trip_id] ?: error("No Operator for Trip ${it.trip_id}")
         )
     }.toMap()
-    // TODO(respect time shift, see type Time in
-    //  https://developers.google.com/transit/gtfs/reference/#field-types)
     log.info { LogEntryManager.endLogEntry() }
 
     val tt = Timetable(

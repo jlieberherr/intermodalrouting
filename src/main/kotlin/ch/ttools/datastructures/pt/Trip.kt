@@ -11,7 +11,7 @@ private val log = KotlinLogging.logger {}
  * - The to-[Stop] of a [TripSection] must equal the from-[Stop] of the next [TripSection].
  * - The departure-time of a [TripSection] must be <= than the arrival-time.
  * - The arrival-time of a [TripSection] must be <= than the departure-time of the next [TripSection].
- * - The departure-time of the first [TripSection] must be >= 0 and < 24 * 60 * 60.
+ * - The departure-time of the first [TripSection] must be >= 0.
  * - All times refer to the time zone of the [Operator] of the first [TripSection].
  */
 class Trip(val id: String,
@@ -32,9 +32,9 @@ class Trip(val id: String,
         }
         if (tripSections.isEmpty()) log.warn { "Trip with id=$id has no TripSections." }
         else {
-            if (tripSections[0].dep < 0 || tripSections[0].dep >= NUMBER_SECONDS_PER_DAY) throw IllegalStateException(
-                    "departure-time of first ${TripSection::class.simpleName} in ${Trip::class.simpleName} with ${::id.name}" +
-                            " $id must be >= 0 and " + "< $NUMBER_SECONDS_PER_DAY, but is ${tripSections[0].dep}.")
+            if (tripSections[0].dep < 0) throw IllegalStateException("departure-time of first " +
+                    "${TripSection::class.simpleName} in ${Trip::class.simpleName} with ${::id.name} $id " +
+                    "must be >= 0, but is ${tripSections[0].dep}.")
         }
         tripSections.forEach { it.trip = this }
     }

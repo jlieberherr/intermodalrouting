@@ -64,13 +64,6 @@ class TripTest {
     }
 
     @Test
-    fun testTripConstructorAfterMidnigthTime() {
-        assertFailsWith<IllegalStateException> {
-            Trip("1", listOf(TripSection(Stop("1"), Stop("2"), 24 * 60 * 60, 3000000)))
-        }
-    }
-
-    @Test
     fun testTripConstructor2() {
         val operatingDays = OperatingDayPeriod(1, booleanArrayOf(true, false))
         val anOperator = Operator("1")
