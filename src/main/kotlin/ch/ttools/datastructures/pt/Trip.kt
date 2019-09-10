@@ -47,6 +47,28 @@ class Trip(val id: String,
                 "#TripSections=${tripSections.size}" +
                 "#OperatingDays=${operatingDays.nbOperatingDays()}"
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as Trip
+
+        if (tripSections != other.tripSections) return false
+        if (operator != other.operator) return false
+        if (operatingDays != other.operatingDays) return false
+        if (tripType != other.tripType) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = tripSections.hashCode()
+        result = 31 * result + operator.hashCode()
+        result = 31 * result + operatingDays.hashCode()
+        result = 31 * result + tripType.hashCode()
+        return result
+    }
 }
 
 /**
@@ -94,11 +116,36 @@ class TripSection(fromStop: Stop,
 
     override fun toString(): String {
         return "TripSection(" +
-                "tripId=${trip?.id}" +
+                (if (trip == null) "" else "tripId=${trip?.id}, ") +
                 "fromStop=$fromStop, toStop=$toStop, dep=$dep, arr=$arr, " +
                 (if (boardingAllowed) "" else "boardingAllowed=$boardingAllowed") +
                 (if (alightingAllowed) "" else "alightingAllowed=$alightingAllowed") + ")"
+    }
 
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as TripSection
+
+        if (fromStop != other.fromStop) return false
+        if (toStop != other.toStop) return false
+        if (dep != other.dep) return false
+        if (arr != other.arr) return false
+        if (boardingAllowed != other.boardingAllowed) return false
+        if (alightingAllowed != other.alightingAllowed) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = fromStop.hashCode()
+        result = 31 * result + toStop.hashCode()
+        result = 31 * result + dep
+        result = 31 * result + arr
+        result = 31 * result + boardingAllowed.hashCode()
+        result = 31 * result + alightingAllowed.hashCode()
+        return result
     }
 }
 
@@ -120,6 +167,15 @@ class TripConnector(val fromTripSection: TripSection,
             throw IllegalStateException("${fromTripSection::toStop.name} (${fromTripSection.toStop}) in " +
                     "${::fromTripSection.name} doesn't equal ${toTripSection::fromStop.name} " +
                     "(${toTripSection.fromStop}) in ${::toTripSection.name}.")
+        if (!fromTripSection.alightingAllowed) throw
+        IllegalStateException("Cannot define a TripConnector from a TripSection on which alighting is not allowed ($fromTripSection).")
+        if (!toTripSection.boardingAllowed) throw
+        IllegalStateException("Cannot define a TripConnector to a TripSection on which boarding is not allowed ($toTripSection).")
+    }
+
+    override fun toString(): String {
+        return "TripConnector(fromTripSection=$fromTripSection, toTripSection=$toTripSection, " +
+                "#OperatinDays=${operatingDays.nbOperatingDays()})"
     }
 }
 

@@ -1,9 +1,6 @@
 package ch.ttools.datastructures.pt
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
+import kotlin.test.*
 
 
 class TripTest {
@@ -81,4 +78,33 @@ class TripTest {
         assertEquals(operatingDays, trip.operatingDays)
         assertEquals(anOperator, trip.operator)
     }
+
+    @Test
+    fun testTripEquals() {
+        val firstStop = Stop("1")
+        val secondStop = Stop("2")
+        val thirdStop = Stop("3")
+        val firstTripSection = TripSection(firstStop, secondStop, 120, 180)
+        val firstTripSection2 = TripSection(firstStop, secondStop, 120, 180)
+        val secondTripSection = TripSection(secondStop, thirdStop, 200, 220)
+        val secondTripSection2 = TripSection(secondStop, thirdStop, 200, 220)
+        val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
+        val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
+        assertTrue { trip1 == trip2 }
+    }
+
+    @Test
+    fun testTripEquals2() {
+        val firstStop = Stop("1")
+        val secondStop = Stop("2")
+        val thirdStop = Stop("3")
+        val firstTripSection = TripSection(firstStop, secondStop, 120, 180)
+        val firstTripSection2 = TripSection(firstStop, secondStop, 120, 180)
+        val secondTripSection = TripSection(secondStop, thirdStop, 200, 220)
+        val secondTripSection2 = TripSection(secondStop, firstStop, 200, 220)
+        val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
+        val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
+        assertTrue { trip1 != trip2 }
+    }
+
 }

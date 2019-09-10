@@ -33,6 +33,7 @@ class Stop(val id: String,
     }
 
     override fun toString(): String {
-        return "Stop(id='$id', code='$code', name='$name')"
+        return "Stop(id='$id'" + (if (code == "") "" else ", code='$code'") +
+                (if (name == "") "" else ", name='$name'") + ")"
     }
 }

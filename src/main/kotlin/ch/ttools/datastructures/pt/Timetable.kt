@@ -18,6 +18,10 @@ class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate) {
         if (date < startDate || date > endDate) throw IllegalArgumentException("$date is not between $startDate and $endDate")
         return ChronoUnit.DAYS.between(startDate, date).toInt()
     }
+
+    override fun toString(): String {
+        return "TimetableMetaData(startDate=$startDate, endDate=$endDate)"
+    }
 }
 
 /**
@@ -75,6 +79,7 @@ class Timetable(val metaData: TimetableMetaData,
                 throw IllegalStateException("$oDP " + "contains ${oDP.operatingDays.size} days, " +
                         "but ${Timetable::class.simpleName} contains ${getNbDays()} days")
         }
+        log.info { this }
         log.info { LogEntryManager.endLogEntry() }
     }
 
@@ -86,8 +91,16 @@ class Timetable(val metaData: TimetableMetaData,
         return metaData.getDayIndex(date)
     }
 
-    val startDate = metaData.startDate
-    val endDate = metaData.endDate
-
     private fun getAllTripSections() = tripPerId.values.flatMap { it.tripSections }
+
+    override fun toString(): String {
+        return "Timetable(startDate=${metaData.startDate}, endDate=${metaData.endDate}, " +
+                "#Stops=${stopPerId.size}, " +
+                "#Footpaths=${footpaths.size}, " +
+                "#Trips=${tripPerId.size}, " +
+                "#TripSections=${getAllTripSections().size}, " +
+                "#TripConnectors=${tripConnectors.size} " +
+                "#Operators=${operatorPerId.size}, " +
+                "#OperatingDayPeriods=${operatingDayPeriodPerId.size})"
+    }
 }
