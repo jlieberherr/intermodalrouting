@@ -1,4 +1,4 @@
-package ch.ttools.datastructures.pt
+package ch.ttools.utils
 
 import java.time.LocalDate
 import kotlin.test.*

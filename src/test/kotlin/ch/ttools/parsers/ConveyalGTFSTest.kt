@@ -4,7 +4,7 @@ import ch.ttools.PATH_SAMPLE_GTFS_FEED
 import ch.ttools.PATH_SAMPLE_GTFS_FEED_SMALL_CH
 import ch.ttools.datastructures.pt.OperatingDayPeriod
 import ch.ttools.datastructures.pt.TimetableMetaData
-import ch.ttools.datastructures.pt.hHMMSSToSeconds
+import ch.ttools.utils.hHMMSSToSeconds
 import com.conveyal.gtfs.GTFSFeed
 import com.conveyal.gtfs.model.Calendar
 import com.conveyal.gtfs.model.CalendarDate

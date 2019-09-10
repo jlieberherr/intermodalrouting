@@ -1,5 +1,6 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
