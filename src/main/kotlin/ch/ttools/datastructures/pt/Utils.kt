@@ -65,6 +65,6 @@ object LogEntryManager {
     fun endLogEntry(): String {
         val lastLogEntry = logStack.pop()
         val timeElapsed = System.currentTimeMillis() - lastLogEntry.startTime
-        return "End ${lastLogEntry.msg}. Time elapsed: ${timeElapsed}ms"
+        return "End ${lastLogEntry.msg}. Time elapsed: ${millisToHHMMSS(timeElapsed)}"
     }
 }
