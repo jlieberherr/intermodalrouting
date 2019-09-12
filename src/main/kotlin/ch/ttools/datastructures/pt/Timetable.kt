@@ -71,6 +71,11 @@ class Timetable(val metaData: TimetableMetaData,
         checkContained(allOperatorsInTrips, operatorPerId.values.toSet(),
                 Operator::class.simpleName, ::tripPerId.name, ::operatorPerId.name)
 
+        val occuringTimeZones = operatorPerId.values.groupingBy { it.timeZone }.eachCount()
+        if (occuringTimeZones.size != 1) {
+            log.warn { "Time zone not unique: $occuringTimeZones" }
+        }
+
         val allOperationDayPeriodsInTrips = tripPerId.values.map { it.operatingDays }.toSet()
         checkContained(allOperationDayPeriodsInTrips, operatingDayPeriodPerId.values.toSet(),
                 OperatingDayPeriod::class.simpleName, ::tripPerId.name, ::operatingDayPeriodPerId.name)

@@ -118,9 +118,9 @@ class TripSection(fromStop: Stop,
     override fun toString(): String {
         return "TripSection(" +
                 (if (trip == null) "" else "tripId=${trip?.id}, ") +
-                "fromStop=$fromStop, toStop=$toStop, dep=$dep, arr=$arr, " +
-                (if (boardingAllowed) "" else "boardingAllowed=$boardingAllowed") +
-                (if (alightingAllowed) "" else "alightingAllowed=$alightingAllowed") + ")"
+                "fromStop=$fromStop, toStop=$toStop, dep=$dep, arr=$arr" +
+                (if (boardingAllowed) "" else ", boardingAllowed=$boardingAllowed") +
+                (if (alightingAllowed) "" else ", alightingAllowed=$alightingAllowed") + ")"
     }
 
     override fun equals(other: Any?): Boolean {

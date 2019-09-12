@@ -2,11 +2,11 @@ package ch.ttools.routers.raptor.basic
 
 import ch.ttools.datastructures.pt.Connection
 import ch.ttools.datastructures.pt.Stop
-import java.time.LocalTime
+import java.time.LocalDateTime
 
 class RaptorCoreBasic(val raptorData: RaptorData) {
 
-    fun route(fromStop: Stop, toStop: Stop, desDep: LocalTime): List<Connection> {
+    fun route(fromStop: Stop, toStop: Stop, desDep: LocalDateTime): List<Connection> {
         return listOf()
     }
 }
