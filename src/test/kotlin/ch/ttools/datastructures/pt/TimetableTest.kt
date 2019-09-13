@@ -130,4 +130,66 @@ class TimetableTest {
         assertFailsWith<IllegalArgumentException> { metaData.getDayIndex(LocalDate.of(2019, 12, 15)) }
 
     }
+
+    @Test
+    fun testCompress() {
+        val startDate = LocalDate.of(2019, 12, 9)
+        val endDate = LocalDate.of(2019, 12, 14)
+        val metaData = TimetableMetaData(startDate, endDate)
+
+        val operator1 = Operator("1")
+        val operator2 = Operator("2")
+
+        val operatinDays1 = OperatingDayPeriod(1, listOf(true, false, false, true, true, false))
+        val operatinDays2 = OperatingDayPeriod(2, listOf(false, true, false, false, true, true))
+
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val stop3 = Stop("3")
+        val stop4 = Stop("4")
+        val stop5 = Stop("5")
+
+        val tS11 = TripSection(stop1, stop2, 10, 20)
+        val tS12 = TripSection(stop2, stop3, 20, 30)
+        val t1 = Trip("1", listOf(tS11, tS12), operator = operator1, tripType = TripType.BUS, operatingDays = operatinDays1)
+
+        val tS21 = TripSection(stop1, stop2, 10, 20)
+        val tS22 = TripSection(stop2, stop3, 20, 30)
+        val t2 = Trip("2", listOf(tS21, tS22), operator = operator1, tripType = TripType.BUS, operatingDays = operatinDays2)
+
+        val tS31 = TripSection(stop1, stop2, 10, 20, boardingAllowed = false)
+        val tS32 = TripSection(stop2, stop3, 20, 30)
+        val t3 = Trip("3", listOf(tS31, tS32), operator = operator1, tripType = TripType.BUS, operatingDays = operatinDays1)
+
+        val tS41 = TripSection(stop1, stop2, 10, 20)
+        val tS42 = TripSection(stop2, stop3, 20, 30)
+        val t4 = Trip("4", listOf(tS41, tS42), operator = operator2, tripType = TripType.BUS, operatingDays = operatinDays1)
+
+        val tS51 = TripSection(stop1, stop2, 10, 20)
+        val tS52 = TripSection(stop2, stop3, 20, 30)
+        val t5 = Trip("5", listOf(tS51, tS52), operator = operator1, tripType = TripType.TRAM, operatingDays = operatinDays1)
+
+        val tS61 = TripSection(stop2, stop3, 10, 20)
+        val tS62 = TripSection(stop3, stop4, 20, 30)
+        val t6 = Trip("4", listOf(tS61, tS62), operator = operator2, tripType = TripType.BUS, operatingDays = operatinDays1)
+
+        val stopPerId = listOf(stop1, stop2, stop3, stop4, stop5).map { it.id to it }.toMap()
+        val footpaths = listOf(Footpath(stop1, stop2, 10))
+        val operatorPerId = listOf(operator1, operator2).map { it.id to it }.toMap()
+        val operatingDayPeriodPerId = listOf(operatinDays1, operatinDays2).map { it.id to it }.toMap()
+
+        val tt = Timetable(metaData,
+                tripPerId = listOf(t1, t2, t3, t4, t5, t6).map { it.id to it }.toMap(),
+                stopPerId = stopPerId,
+                footpaths = footpaths,
+                operatorPerId = operatorPerId,
+                operatingDayPeriodPerId = operatingDayPeriodPerId)
+        val ttComp = tt.compress()
+        assertEquals(listOf(t1, t3, t4, t5, t6), ttComp.tripPerId.values)
+        assertEquals(metaData, ttComp.metaData)
+        assertEquals(stopPerId, ttComp.stopPerId)
+        assertEquals(footpaths, ttComp.footpaths)
+        assertEquals(operatorPerId, ttComp.operatorPerId)
+        assertEquals(operatingDayPeriodPerId.values, ttComp.operatingDayPeriodPerId.values)
+    }
 }

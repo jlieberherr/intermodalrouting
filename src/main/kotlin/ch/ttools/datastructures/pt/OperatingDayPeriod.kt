@@ -41,3 +41,15 @@ class OperatingDayPeriod(val id: Int, val operatingDays: List<Boolean>) {
 
 fun getConstOperatingDayPeriod(id: Int, nbDays: Int, defaultValue: Boolean = true) =
         OperatingDayPeriod(id, List(nbDays) { defaultValue })
+
+fun combineOr(newId: Int, operatingDayPeriods: Collection<OperatingDayPeriod>): OperatingDayPeriod {
+    if (operatingDayPeriods.isEmpty()) throw IllegalArgumentException("Must contain at least one OperatingDayPeriod.")
+    val sizes = operatingDayPeriods.map { it.operatingDays.size }.toSet()
+    if (sizes.size != 1) throw IllegalArgumentException("All OperatingDayPeriods must have same size.")
+    val size = sizes.toList()[0]
+
+    val bitField = BooleanArray(size) { false }
+    operatingDayPeriods.map { it.operatingDays }.forEach { oDP -> (0 until size).forEach { ind -> if (oDP[ind]) bitField[ind] = true } }
+
+    return OperatingDayPeriod(newId, bitField.toList())
+}

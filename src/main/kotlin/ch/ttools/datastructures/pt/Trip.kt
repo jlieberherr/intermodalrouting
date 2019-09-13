@@ -1,6 +1,5 @@
 package ch.ttools.datastructures.pt
 
-import ch.ttools.utils.secondsToHHMMSS
 import mu.KotlinLogging
 
 private val log = KotlinLogging.logger {}
@@ -40,13 +39,19 @@ class Trip(val id: String,
         tripSections.forEach { it.trip = this }
     }
 
+    val firstStop = if (tripSections.isNotEmpty()) tripSections[0].fromStop else null
+    val lastStop = if (tripSections.isNotEmpty()) tripSections.last().toStop else null
+
+    val depFirstStop = if (tripSections.isNotEmpty()) tripSections[0].dep else null
+    val arrLastStop = if (tripSections.isNotEmpty()) tripSections.last().arr else null
+
     override fun toString(): String {
         return "Trip(id='$id', " +
-                "tripType=$tripType)" +
-                "firstStop=${tripSections[0].fromStop}, dep=${secondsToHHMMSS(tripSections[0].dep)}, " +
-                "lastStop=${tripSections[-1].toStop}, arr=${secondsToHHMMSS(tripSections[-1].arr)}, " +
-                "#TripSections=${tripSections.size}" +
-                "#OperatingDays=${operatingDays.nbOperatingDays()}"
+                "tripType=$tripType, " +
+                "#TripSections=${tripSections.size}, " +
+                "firstStop=$firstStop, depFirstStop=$depFirstStop, " +
+                "lastStop=$lastStop, arrLastStop=$arrLastStop, " +
+                "#OperatingDays=${operatingDays.nbOperatingDays()})"
     }
 
     override fun equals(other: Any?): Boolean {

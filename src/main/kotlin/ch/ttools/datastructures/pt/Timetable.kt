@@ -109,4 +109,20 @@ class Timetable(val metaData: TimetableMetaData,
                 "#Operators=${operatorPerId.size}, " +
                 "#OperatingDayPeriods=${operatingDayPeriodPerId.size})"
     }
+
+    fun compress(): Timetable {
+        if (tripPerId.isEmpty()) {
+            log.info { "No Trips, nothing to compress." }
+            return this
+        } else {
+            var maxId = operatingDayPeriodPerId.keys.max()!!
+            tripPerId.values.groupBy { it }.values.forEach { collectionOfEqualTrips ->
+                val newId = collectionOfEqualTrips.map { it.id }.sorted().joinToString(separator = "_")
+                val newOperatingDayPeriod = collectionOfEqualTrips.map { it.operatingDays }
+            }
+
+            return Timetable(TimetableMetaData(LocalDate.now(), LocalDate.now()))
+        }
+
+    }
 }

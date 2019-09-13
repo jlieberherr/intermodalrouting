@@ -50,4 +50,28 @@ class OperatingDayPeriodTest {
         val oDP3 = OperatingDayPeriod(1, listOf(false, false, false))
         assertEquals(0, oDP3.nbOperatingDays())
     }
+
+    @Test
+    fun testCombineOr() {
+        val oDP1 = OperatingDayPeriod(1, listOf(false, false, false))
+        val oDP2 = OperatingDayPeriod(2, listOf(false, true, false))
+        val oDP3 = OperatingDayPeriod(3, listOf(true, false, false))
+
+        val oDPCombOr = combineOr(10, listOf(oDP1, oDP2, oDP3))
+
+        assertEquals(10, oDPCombOr.id)
+        assertEquals(listOf(true, true, false), oDPCombOr.operatingDays)
+    }
+
+    @Test
+    fun testCombineOrFailsNotEqualLength() {
+        val oDP1 = OperatingDayPeriod(1, listOf(false, false, false))
+        val oDP2 = OperatingDayPeriod(2, listOf(false, true))
+        assertFailsWith<IllegalArgumentException> { combineOr(10, listOf(oDP1, oDP2)) }
+    }
+
+    @Test
+    fun testCombineOrFailsEmtyList() {
+        assertFailsWith<IllegalArgumentException> { combineOr(10, listOf()) }
+    }
 }
