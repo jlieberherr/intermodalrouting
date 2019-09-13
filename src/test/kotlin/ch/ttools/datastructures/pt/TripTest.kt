@@ -27,6 +27,10 @@ class TripTest {
         assertFailsWith<IllegalAccessException> { Trip("2", listOf(firstTripSection)) }
         assertFailsWith<IllegalAccessException> { firstTripSection.trip = trip }
         assertFailsWith<IllegalArgumentException> { firstTripSection.trip = null }
+        assertEquals(firstStop, trip.firstStop)
+        assertEquals(thirdStop, trip.lastStop)
+        assertEquals(120, trip.depFirstStop)
+        assertEquals(220, trip.arrLastStop)
     }
 
     @Test

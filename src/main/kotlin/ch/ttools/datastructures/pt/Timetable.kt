@@ -12,7 +12,7 @@ private val log = KotlinLogging.logger {}
  */
 class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate) {
     fun getNbDays(): Int {
-        return getDayIndex(endDate)+ 1
+        return getDayIndex(endDate) + 1
     }
 
     fun getDayIndex(date: LocalDate): Int {
@@ -115,22 +115,36 @@ class Timetable(val metaData: TimetableMetaData,
             log.info { "No Trips, nothing to compress." }
             return this
         } else {
-            var maxId = operatingDayPeriodPerId.keys.max()!!
+            val newTripPerId = mutableMapOf<String, Trip>()
+            val newOperatingDayPeriodPerId = operatingDayPeriodPerId.toMutableMap()
+            val idPerBitfield = newOperatingDayPeriodPerId.map { (k, v) -> v.operatingDays to k }.toMap().toMutableMap()
             tripPerId.values.groupBy { it }.values.forEach { collectionOfEqualTrips ->
                 if (collectionOfEqualTrips.size == 1) {
-                    val uniqueTrip = collectionOfEqualTrips.toList()[0]
-                    uniqueTrip.id to uniqueTrip
+                    val uniqueTrip = collectionOfEqualTrips[0]
+                    newTripPerId[uniqueTrip.id] = uniqueTrip
                 } else {
-                    val newId = collectionOfEqualTrips.map { it.id }.sorted().joinToString(separator = "_")
-                    maxId += 1
-                    val newOperatingDayPeriod = combineOr(maxId, collectionOfEqualTrips.map { it.operatingDays })
-
+                    val potNewTripId = collectionOfEqualTrips.map { it.id }.sorted().joinToString(separator = "_")
+                    val newTripId = if (!tripPerId.containsKey(potNewTripId)) potNewTripId else collectionOfEqualTrips[0].id
+                    val newBitField = combineOr(collectionOfEqualTrips.map { it.operatingDays.operatingDays })
+                    val potODPId = idPerBitfield[newBitField]
+                    val newODPId = potODPId ?: run {
+                        val newId = newOperatingDayPeriodPerId.keys.max()!!
+                        val newODP = OperatingDayPeriod(newId, newBitField)
+                        newOperatingDayPeriodPerId[newId] = newODP
+                        idPerBitfield[newODP.operatingDays] = newId
+                        newId
+                    }
+                    val newTrip = Trip(
+                            newTripId,
+                            collectionOfEqualTrips[0].tripSections.map { it.clone() },
+                            collectionOfEqualTrips[0].operator,
+                            newOperatingDayPeriodPerId[newODPId]!!,
+                            collectionOfEqualTrips[0].tripType
+                    )
+                    newTripPerId[newTripId] = newTrip
                 }
-
             }
-
-            return Timetable(TimetableMetaData(LocalDate.now(), LocalDate.now()))
+            return Timetable(metaData, newTripPerId, stopPerId, footpaths, operatorPerId, newOperatingDayPeriodPerId, tripConnectors)
         }
-
     }
 }
