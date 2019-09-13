@@ -117,8 +117,16 @@ class Timetable(val metaData: TimetableMetaData,
         } else {
             var maxId = operatingDayPeriodPerId.keys.max()!!
             tripPerId.values.groupBy { it }.values.forEach { collectionOfEqualTrips ->
-                val newId = collectionOfEqualTrips.map { it.id }.sorted().joinToString(separator = "_")
-                val newOperatingDayPeriod = collectionOfEqualTrips.map { it.operatingDays }
+                if (collectionOfEqualTrips.size == 1) {
+                    val uniqueTrip = collectionOfEqualTrips.toList()[0]
+                    uniqueTrip.id to uniqueTrip
+                } else {
+                    val newId = collectionOfEqualTrips.map { it.id }.sorted().joinToString(separator = "_")
+                    maxId += 1
+                    val newOperatingDayPeriod = combineOr(maxId, collectionOfEqualTrips.map { it.operatingDays })
+
+                }
+
             }
 
             return Timetable(TimetableMetaData(LocalDate.now(), LocalDate.now()))
