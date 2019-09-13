@@ -8,6 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ConnectionTest {
+
     @Test
     fun testConnectionFootpathLeg() {
         val fromStop = Stop("1")
@@ -112,6 +113,80 @@ class ConnectionTest {
         assertEquals(3, connection.nbPtLegs)
         assertEquals(2, connection.nbFootpathLegs)
     }
-    // TODO("more tests for Connection")
+
+    @Test
+    fun testConnectionFailsWithTwoSuccessiveFootpathLegs() {
+        val date = LocalDate.of(2019, 9, 12)
+        val stop0 = Stop("0")
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val footpath0 = Footpath(stop0, stop1, 10)
+        val leg0 = FootpathLeg(footpath0, date.atStartOfDay().plusSeconds(100))
+        val footpath1 = Footpath(stop1, stop2, 10)
+        val leg1 = FootpathLeg(footpath1, date.atStartOfDay().plusSeconds(110))
+        assertFailsWith<IllegalStateException> { Connection(listOf(leg0, leg1)) }
+    }
+
+    @Test
+    fun testConnectionFailsWhenNoLeg() {
+        assertFailsWith<IllegalArgumentException> { Connection(listOf()) }
+    }
+
+    @Test
+    fun testConnectionFailsFirstFootpathLegNotTimeConsistent() {
+        val date = LocalDate.of(2019, 9, 12)
+        val stop0 = Stop("0")
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val footpath0 = Footpath(stop0, stop1, 10)
+        val leg0 = FootpathLeg(footpath0, date.atStartOfDay().plusSeconds(0))
+        val tripSection1 = TripSection(stop1, stop2, 110, 120)
+        Trip("1", listOf(tripSection1))
+        val leg1 = TripLeg(tripSection1, tripSection1, date)
+        assertFailsWith<IllegalStateException> { Connection(listOf(leg0, leg1)) }
+    }
+
+    @Test
+    fun testConnectionFailsStopsNotConsistent() {
+        val date = LocalDate.of(2019, 9, 12)
+        val stop0 = Stop("0")
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val footpath0 = Footpath(stop0, stop1, 10)
+        val leg0 = FootpathLeg(footpath0, date.atStartOfDay().plusSeconds(100))
+        val tripSection1 = TripSection(stop0, stop2, 110, 120)
+        Trip("1", listOf(tripSection1))
+        val leg1 = TripLeg(tripSection1, tripSection1, date)
+        assertFailsWith<IllegalStateException> { Connection(listOf(leg0, leg1)) }
+    }
+
+    @Test
+    fun testConnectionFailsFootpathLegNotTimeConsistent() {
+        val date = LocalDate.of(2019, 9, 12)
+        val stop0 = Stop("0")
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val tripSection = TripSection(stop0, stop1, 110, 120)
+        Trip("1", listOf(tripSection))
+        val leg0 = TripLeg(tripSection, tripSection, date)
+        val footpath = Footpath(stop1, stop2, 10)
+        val leg1 = FootpathLeg(footpath, date.atStartOfDay().plusSeconds(110))
+        assertFailsWith<IllegalStateException> { Connection(listOf(leg0, leg1)) }
+    }
+
+    @Test
+    fun testConnectionFailsNotTimeConsistent() {
+        val date = LocalDate.of(2019, 9, 12)
+        val stop0 = Stop("0")
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val tripSection0 = TripSection(stop0, stop1, 110, 120)
+        Trip("1", listOf(tripSection0))
+        val leg0 = TripLeg(tripSection0, tripSection0, date)
+        val tripSection1 = TripSection(stop1, stop2, 110, 120)
+        Trip("2", listOf(tripSection1))
+        val leg1 = TripLeg(tripSection1, tripSection1, date)
+        assertFailsWith<IllegalStateException> { Connection(listOf(leg0, leg1)) }
+    }
 
 }

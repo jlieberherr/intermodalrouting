@@ -9,6 +9,9 @@ enum class LegType {
     PT
 }
 
+/**
+ * Represents the super type for legs within a [Connection].
+ */
 abstract class ConnectionLeg {
     abstract val legType: LegType
     abstract val fromStop: Stop
@@ -18,6 +21,9 @@ abstract class ConnectionLeg {
     abstract val travelTime: Int
 }
 
+/**
+ * Represents a leg on a [Trip] within a [Connection].
+ */
 class TripLeg(val fromTripSection: TripSection, val toTripSection: TripSection, val date: LocalDate) : ConnectionLeg() {
     init {
         if (fromTripSection.trip == null) throw IllegalStateException("No Trip defined in $fromTripSection.")
@@ -32,8 +38,15 @@ class TripLeg(val fromTripSection: TripSection, val toTripSection: TripSection, 
     override val arr = date.atStartOfDay().plusSeconds((toTripSection.arr.toLong()))!!
     // We assure above that the two TripSections are on the same Trip the following make sense
     override val travelTime = toTripSection.arr - fromTripSection.dep
+
+    override fun toString(): String {
+        return "TripLeg(fromTripSection=$fromTripSection, toTripSection=$toTripSection, date=$date, legType=$legType)"
+    }
 }
 
+/**
+ * Represents a footpath leg within a [Connection].
+ */
 class FootpathLeg(val footpath: Footpath, val startTime: LocalDateTime) : ConnectionLeg() {
     override val legType = LegType.FOOTPATH
     override val fromStop = footpath.fromStop
@@ -41,27 +54,36 @@ class FootpathLeg(val footpath: Footpath, val startTime: LocalDateTime) : Connec
     override val dep = startTime
     override val arr = startTime.plusSeconds(footpath.walkTime.toLong())!!
     override val travelTime = footpath.walkTime
+
+    override fun toString(): String {
+        return "FootpathLeg(footpath=$footpath, startTime=$startTime, legType=$legType)"
+    }
+
 }
 
+/**
+ * Represents a connection, i.e. a public transport journey.
+ */
 class Connection(val legs: List<ConnectionLeg>) {
     init {
         if (legs.isEmpty()) throw IllegalArgumentException("A Connection must have at least one ConnectionLeg.")
         if (legs[0].legType == LegType.FOOTPATH && legs.size > 1) {
             if (legs[0].arr != legs[1].dep)
-                throw IllegalStateException("If first Trip is a FootpathLeg arrival (${legs[0].arr}) must equals " +
+                throw IllegalStateException("If first Trip is a FootpathLeg, arrival (${legs[0].arr}) must equals " +
                         "departure (${legs[1].dep}) of next TripLeg.")
         }
         legs.zipWithNext().map { (leg, nextLeg) ->
             if (leg.legType == LegType.FOOTPATH && nextLeg.legType == LegType.FOOTPATH)
                 throw IllegalStateException("Two consecutive FootpathLegs are not allowed.")
             if (leg.toStop != nextLeg.fromStop)
-                throw IllegalStateException("fromStop of next ConnectionLeg ($nextLeg) doesn't equal " +
-                        "toStop of actual ConnectionLeg ($leg")
+                throw IllegalStateException("fromStop (${nextLeg.fromStop}) of next ConnectionLeg " +
+                        "doesn't equal toStop (${leg.toStop}) of actual ConnectionLeg.")
             if (nextLeg.legType == LegType.FOOTPATH && leg.arr != nextLeg.dep)
-                throw IllegalStateException("Departure of FootpathLeg must equals the arrival of the TripLeg before.")
+                throw IllegalStateException("Departure (${nextLeg.dep}) of FootpathLeg must equals " +
+                        "arrival (${leg.arr}) of the TripLeg before.")
             if (leg.arr > nextLeg.dep)
-                throw IllegalStateException("departure of next ConnectionLeg ($nextLeg) " +
-                        "is before arrival of actual ConnectionLeg ($leg")
+                throw IllegalStateException("departure (${nextLeg.dep}) of next ConnectionLeg " +
+                        "is before arrival (${leg.arr}) of actual ConnectionLeg.")
         }
     }
 
