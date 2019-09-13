@@ -4,7 +4,7 @@ import ch.ttools.datastructures.pt.Connection
 import ch.ttools.datastructures.pt.Stop
 import java.time.LocalDateTime
 
-class RaptorCoreBasic(val raptorData: RaptorData) {
+class RaptorCoreBasic(val raptorData: RaptorDataBasic) {
 
     fun route(fromStop: Stop, toStop: Stop, desDep: LocalDateTime): List<Connection> {
         return listOf()

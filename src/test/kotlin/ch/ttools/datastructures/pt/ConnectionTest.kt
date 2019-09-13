@@ -1,5 +1,6 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.utils.NUMBER_SECONDS_PER_DAY
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.test.Test
@@ -44,6 +45,7 @@ class ConnectionTest {
         assertEquals(date.atStartOfDay().plusSeconds(tripSection1.dep.toLong()), tLeg.dep)
         assertEquals(date.atStartOfDay().plusSeconds(tripSection3.arr.toLong()), tLeg.arr)
         assertEquals(50, tLeg.travelTime)
+        assertEquals(date, tLeg.date)
     }
 
     @Test
@@ -79,7 +81,7 @@ class ConnectionTest {
         val stop5 = Stop("5")
         val stop6 = Stop("6")
         val footpath0 = Footpath(stop0, stop1, 10)
-        val leg0 = FootpathLeg(footpath0, date.plusDays(1).atStartOfDay().plusSeconds(100))
+        val leg0 = FootpathLeg(footpath0, date.atStartOfDay().plusSeconds(100))
         val tripSection1 = TripSection(stop1, stop2, 110, 120)
         val tripSection2 = TripSection(stop2, stop3, 130, 140)
         Trip("1", listOf(tripSection1, tripSection2))
@@ -92,10 +94,23 @@ class ConnectionTest {
         val tripSection4 = TripSection(stop5, stop6, 200, 220)
         Trip("3", listOf(tripSection4))
         val leg4 = TripLeg(tripSection4, tripSection4, date.plusDays(1))
-//        val connection = Connection(listOf(leg0, leg1, leg2, leg3, leg4))
-//        assertEquals(stop0, connection.firstStop)
-//        assertEquals(stop1, connection.firstPtStop)
-        // TODO("finish")
+        val legs = listOf(leg0, leg1, leg2, leg3, leg4)
+        val connection = Connection(legs)
+        assertEquals(legs, connection.legs)
+        assertEquals(stop0, connection.firstStop)
+        assertEquals(stop6, connection.lastStop)
+        assertEquals(listOf(leg1, leg2, leg4), connection.ptLegs)
+        assertEquals(listOf(leg0, leg3), connection.footpathLegs)
+        assertEquals(stop1, connection.firstPtStop)
+        assertEquals(stop6, connection.lastPtStop)
+        assertEquals(date.atStartOfDay().plusSeconds(100), connection.depFirstStop)
+        assertEquals(date.plusDays(1).atStartOfDay().plusSeconds(220), connection.arrLastStop)
+        assertEquals(date.atStartOfDay().plusSeconds(110), connection.depFirstPtStop)
+        assertEquals(date.plusDays(1).atStartOfDay().plusSeconds(220), connection.arrLastPtStop)
+        assertEquals(NUMBER_SECONDS_PER_DAY + 220 - 100, connection.travelTime)
+        assertEquals(NUMBER_SECONDS_PER_DAY + 220 - 110, connection.ptTravelTime)
+        assertEquals(3, connection.nbPtLegs)
+        assertEquals(2, connection.nbFootpathLegs)
     }
     // TODO("more tests for Connection")
 

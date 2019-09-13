@@ -1,5 +1,6 @@
 package ch.ttools.routers.raptor.basic
 
 import ch.ttools.datastructures.pt.Timetable
+import java.time.LocalDate
 
-class RaptorData(val timetable: Timetable)
+class RaptorDataBasic(val timetable: Timetable, val date: LocalDate)

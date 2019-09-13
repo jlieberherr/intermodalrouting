@@ -46,11 +46,23 @@ class FootpathLeg(val footpath: Footpath, val startTime: LocalDateTime) : Connec
 class Connection(val legs: List<ConnectionLeg>) {
     init {
         if (legs.isEmpty()) throw IllegalArgumentException("A Connection must have at least one ConnectionLeg.")
-        legs.zipWithNext().map { (leg, nextLeg) ->
-            if (leg.toStop != nextLeg.fromStop) throw IllegalStateException("fromStop of next ConnectionLeg ($nextLeg) doesn't equal toStop of actual ConnectionLeg ($leg")
-            if (leg.arr > nextLeg.dep) throw IllegalStateException("departure of next ConnectionLeg ($nextLeg) is before arrival of actual ConnectionLeg ($leg")
+        if (legs[0].legType == LegType.FOOTPATH && legs.size > 1) {
+            if (legs[0].arr != legs[1].dep)
+                throw IllegalStateException("If first Trip is a FootpathLeg arrival (${legs[0].arr}) must equals " +
+                        "departure (${legs[1].dep}) of next TripLeg.")
         }
-        // TODO("Assert that dep of Footpathleg is consistent with legs before and after")
+        legs.zipWithNext().map { (leg, nextLeg) ->
+            if (leg.legType == LegType.FOOTPATH && nextLeg.legType == LegType.FOOTPATH)
+                throw IllegalStateException("Two consecutive FootpathLegs are not allowed.")
+            if (leg.toStop != nextLeg.fromStop)
+                throw IllegalStateException("fromStop of next ConnectionLeg ($nextLeg) doesn't equal " +
+                        "toStop of actual ConnectionLeg ($leg")
+            if (nextLeg.legType == LegType.FOOTPATH && leg.arr != nextLeg.dep)
+                throw IllegalStateException("Departure of FootpathLeg must equals the arrival of the TripLeg before.")
+            if (leg.arr > nextLeg.dep)
+                throw IllegalStateException("departure of next ConnectionLeg ($nextLeg) " +
+                        "is before arrival of actual ConnectionLeg ($leg")
+        }
     }
 
     val firstStop = legs[0].fromStop
@@ -63,8 +75,8 @@ class Connection(val legs: List<ConnectionLeg>) {
     val arrLastStop = legs.last().arr
     val depFirstPtStop = if (ptLegs.isNotEmpty()) ptLegs[0].dep else null
     val arrLastPtStop = if (ptLegs.isNotEmpty()) ptLegs.last().arr else null
-    val travelTime = Duration.between(depFirstStop, arrLastStop)
-    val ptTravelTime = Duration.between(depFirstPtStop, arrLastPtStop)
+    val travelTime = Duration.between(depFirstStop, arrLastStop).seconds.toInt()
+    val ptTravelTime = Duration.between(depFirstPtStop, arrLastPtStop).seconds.toInt()
     val nbPtLegs = ptLegs.size
     val nbFootpathLegs = footpathLegs.size
 }
