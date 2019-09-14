@@ -142,6 +142,7 @@ class TimetableTest {
 
         val operatinDays1 = OperatingDayPeriod(1, listOf(true, false, false, true, true, false))
         val operatinDays2 = OperatingDayPeriod(2, listOf(false, true, false, false, true, true))
+        val operatingDays1Or2 = OperatingDayPeriod(3, listOf(true, true, false, true, true, true))
 
         val stop1 = Stop("1")
         val stop2 = Stop("2")
@@ -171,12 +172,17 @@ class TimetableTest {
 
         val tS61 = TripSection(stop2, stop3, 10, 20)
         val tS62 = TripSection(stop3, stop4, 20, 30)
-        val t6 = Trip("4", listOf(tS61, tS62), operator = operator2, tripType = TripType.BUS, operatingDays = operatinDays1)
+        val t6 = Trip("6", listOf(tS61, tS62), operator = operator2, tripType = TripType.BUS, operatingDays = operatinDays1)
 
         val stopPerId = listOf(stop1, stop2, stop3, stop4, stop5).map { it.id to it }.toMap()
         val footpaths = listOf(Footpath(stop1, stop2, 10))
         val operatorPerId = listOf(operator1, operator2).map { it.id to it }.toMap()
         val operatingDayPeriodPerId = listOf(operatinDays1, operatinDays2).map { it.id to it }.toMap()
+
+        val tSComposed1 = TripSection(stop1, stop2, 10, 20)
+        val tSComposed2 = TripSection(stop2, stop3, 20, 30)
+        val tComposed = Trip("1_2", listOf(tSComposed1, tSComposed2), operator = operator1, tripType = TripType.BUS, operatingDays = operatingDays1Or2)
+
 
         val tt = Timetable(metaData,
                 tripPerId = listOf(t1, t2, t3, t4, t5, t6).map { it.id to it }.toMap(),
@@ -185,11 +191,11 @@ class TimetableTest {
                 operatorPerId = operatorPerId,
                 operatingDayPeriodPerId = operatingDayPeriodPerId)
         val ttComp = tt.compress()
-        assertEquals(listOf(t1, t3, t4, t5, t6), ttComp.tripPerId.values)
+        assertEquals(mapOf(tComposed.id to tComposed, t3.id to t3, t4.id to t4, t5.id to t5, t6.id to t6), ttComp.tripPerId)
         assertEquals(metaData, ttComp.metaData)
         assertEquals(stopPerId, ttComp.stopPerId)
         assertEquals(footpaths, ttComp.footpaths)
         assertEquals(operatorPerId, ttComp.operatorPerId)
-        assertEquals(operatingDayPeriodPerId.values, ttComp.operatingDayPeriodPerId.values)
+        assertEquals(listOf(operatinDays1, operatingDays1Or2), ttComp.operatingDayPeriodPerId.values.toList())
     }
 }

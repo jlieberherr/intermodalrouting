@@ -115,20 +115,24 @@ class Timetable(val metaData: TimetableMetaData,
             log.info { "No Trips, nothing to compress." }
             return this
         } else {
+            data class TripIdentifier(val tripSections: List<TripSection>, val operator: Operator, val tripType: TripType)
+
             val newTripPerId = mutableMapOf<String, Trip>()
-            val newOperatingDayPeriodPerId = operatingDayPeriodPerId.toMutableMap()
-            val idPerBitfield = newOperatingDayPeriodPerId.map { (k, v) -> v.operatingDays to k }.toMap().toMutableMap()
-            tripPerId.values.groupBy { it }.values.forEach { collectionOfEqualTrips ->
-                if (collectionOfEqualTrips.size == 1) {
-                    val uniqueTrip = collectionOfEqualTrips[0]
+            val maxSoFar = operatingDayPeriodPerId.keys.max() ?: 0
+            val newOperatingDayPeriodPerId = mutableMapOf<Int, OperatingDayPeriod>()
+            val idPerBitfield = operatingDayPeriodPerId.map { (k, v) -> v.operatingDays to k }.toMap().toMutableMap()
+            tripPerId.values.groupBy { TripIdentifier(it.tripSections, it.operator, it.tripType) }.forEach { (tripIdentifier, collectionOfEquivalentTrips) ->
+                if (collectionOfEquivalentTrips.size == 1) {
+                    val uniqueTrip = collectionOfEquivalentTrips[0]
                     newTripPerId[uniqueTrip.id] = uniqueTrip
+                    newOperatingDayPeriodPerId[uniqueTrip.operatingDays.id] = uniqueTrip.operatingDays
                 } else {
-                    val potNewTripId = collectionOfEqualTrips.map { it.id }.sorted().joinToString(separator = "_")
-                    val newTripId = if (!tripPerId.containsKey(potNewTripId)) potNewTripId else collectionOfEqualTrips[0].id
-                    val newBitField = combineOr(collectionOfEqualTrips.map { it.operatingDays.operatingDays })
+                    val potNewTripId = collectionOfEquivalentTrips.map { it.id }.sorted().joinToString(separator = "_")
+                    val newTripId = if (!tripPerId.containsKey(potNewTripId)) potNewTripId else collectionOfEquivalentTrips[0].id
+                    val newBitField = combineOr(collectionOfEquivalentTrips.map { it.operatingDays.operatingDays })
                     val potODPId = idPerBitfield[newBitField]
                     val newODPId = potODPId ?: run {
-                        val newId = newOperatingDayPeriodPerId.keys.max()!!
+                        val newId = maxOf(maxSoFar, newOperatingDayPeriodPerId.keys.max() ?: 0) + 1
                         val newODP = OperatingDayPeriod(newId, newBitField)
                         newOperatingDayPeriodPerId[newId] = newODP
                         idPerBitfield[newODP.operatingDays] = newId
@@ -136,15 +140,15 @@ class Timetable(val metaData: TimetableMetaData,
                     }
                     val newTrip = Trip(
                             newTripId,
-                            collectionOfEqualTrips[0].tripSections.map { it.clone() },
-                            collectionOfEqualTrips[0].operator,
+                            tripIdentifier.tripSections.map { it.clone() },
+                            tripIdentifier.operator,
                             newOperatingDayPeriodPerId[newODPId]!!,
-                            collectionOfEqualTrips[0].tripType
+                            tripIdentifier.tripType
                     )
                     newTripPerId[newTripId] = newTrip
                 }
             }
-            return Timetable(metaData, newTripPerId, stopPerId, footpaths, operatorPerId, newOperatingDayPeriodPerId, tripConnectors)
+            return Timetable(metaData, HashMap(newTripPerId), stopPerId, footpaths, operatorPerId, HashMap(newOperatingDayPeriodPerId), tripConnectors)
         }
     }
 }

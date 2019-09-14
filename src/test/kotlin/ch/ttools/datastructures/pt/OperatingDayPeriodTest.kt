@@ -63,6 +63,17 @@ class OperatingDayPeriodTest {
     }
 
     @Test
+    fun testCombineOr2() {
+        val bF1 = listOf(true, false, false, true, true, false)
+        val bF2 = listOf(false, true, false, false, true, true)
+
+        val combBF = combineOr(listOf(bF1, bF2))
+
+        assertEquals(listOf(true, true, false, true, true, true), combBF)
+    }
+
+
+    @Test
     fun testCombineOrFailsNotEqualLength() {
         val bF1 = listOf(false, false, false)
         val bF2 = listOf(false, true)

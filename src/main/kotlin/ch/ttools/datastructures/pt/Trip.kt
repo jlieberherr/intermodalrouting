@@ -60,15 +60,10 @@ class Trip(val id: String,
 
         other as Trip
 
-        if (!weekEquals(other)) return false
-        if (operatingDays != other.operatingDays) return false
-        return true
-    }
-
-    fun weekEquals(other: Trip): Boolean {
         if (tripSections != other.tripSections) return false
         if (operator != other.operator) return false
         if (tripType != other.tripType) return false
+        if (operatingDays != other.operatingDays) return false
         return true
     }
 
