@@ -12,7 +12,8 @@ import java.util.zip.ZipFile
 private val log = KotlinLogging.logger {}
 
 fun main(args: Array<String>) {
-    parseGTFS(args[0]).toTimetable()
+    val ttOriginal = parseGTFS(args[0]).toTimetable()
+    ttOriginal.compress()
 }
 
 fun parseGTFS(path: String): GTFSFeed {

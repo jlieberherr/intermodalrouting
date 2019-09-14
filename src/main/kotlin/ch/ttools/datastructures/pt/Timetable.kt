@@ -111,8 +111,11 @@ class Timetable(val metaData: TimetableMetaData,
     }
 
     fun compress(): Timetable {
+        log.info { LogEntryManager.startLogEntry("compressing Timetable") }
+        log.info { "Timetable before compression:$this" }
         if (tripPerId.isEmpty()) {
             log.info { "No Trips, nothing to compress." }
+            log.info { LogEntryManager.endLogEntry() }
             return this
         } else {
             data class TripIdentifier(val tripSections: List<TripSection>, val operator: Operator, val tripType: TripType)
@@ -131,6 +134,11 @@ class Timetable(val metaData: TimetableMetaData,
                     val newTripId = if (!tripPerId.containsKey(potNewTripId)) potNewTripId else collectionOfEquivalentTrips[0].id
                     val newBitField = combineOr(collectionOfEquivalentTrips.map { it.operatingDays.operatingDays })
                     val potODPId = idPerBitfield[newBitField]
+                    if (potODPId != null) {
+                        val oldODP = operatingDayPeriodPerId[potODPId]
+                        if (oldODP != null) newOperatingDayPeriodPerId[potODPId] = oldODP
+                        // if not, must exist already in newOperatingDayPeriodPerId
+                    }
                     val newODPId = potODPId ?: run {
                         val newId = maxOf(maxSoFar, newOperatingDayPeriodPerId.keys.max() ?: 0) + 1
                         val newODP = OperatingDayPeriod(newId, newBitField)
@@ -148,7 +156,10 @@ class Timetable(val metaData: TimetableMetaData,
                     newTripPerId[newTripId] = newTrip
                 }
             }
-            return Timetable(metaData, HashMap(newTripPerId), stopPerId, footpaths, operatorPerId, HashMap(newOperatingDayPeriodPerId), tripConnectors)
+            val ttCompressed = Timetable(metaData, HashMap(newTripPerId), stopPerId, footpaths, operatorPerId, HashMap(newOperatingDayPeriodPerId), tripConnectors)
+            log.info { "Timetable after compression:$ttCompressed" }
+            log.info { LogEntryManager.endLogEntry() }
+            return ttCompressed
         }
     }
 }
