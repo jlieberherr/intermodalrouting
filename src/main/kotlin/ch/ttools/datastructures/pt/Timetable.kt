@@ -1,16 +1,30 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.parsers.CSVColumn
+import ch.ttools.parsers.CSVFile
+import ch.ttools.parsers.RowSerializer
+import ch.ttools.parsers.formatToString
 import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.reflect.full.findAnnotation
+import kotlin.reflect.full.memberProperties
 
 private val log = KotlinLogging.logger {}
 
 /**
  * Container for meta-data of a [Timetable].
  */
-class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate) {
+class TimetableMetaData(@CSVColumn("start_date") val startDate: LocalDate, @CSVColumn("end_date") val endDate: LocalDate) : RowSerializer<TimetableMetaData> {
+    override fun toCsvRow(element: TimetableMetaData): Array<String> {
+        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+    }
+
+    override fun fromCsvRow(row: Array<String>): TimetableMetaData {
+        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+    }
+
     fun getNbDays(): Int {
         return getDayIndex(endDate) + 1
     }
@@ -28,10 +42,10 @@ class TimetableMetaData(val startDate: LocalDate, val endDate: LocalDate) {
 /**
  * Represents a public transit timetable.
  */
-class Timetable(val metaData: TimetableMetaData,
-                val tripPerId: Map<String, Trip> = mapOf(),
+class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
+                @CSVFile("trips") val tripPerId: Map<String, Trip> = mapOf(),
                 val stopPerId: Map<String, Stop> = mapOf(),
-                val footpaths: List<Footpath> = listOf(),
+                @CSVFile("footpaths") val footpaths: List<Footpath> = listOf(),
                 val operatorPerId: Map<String, Operator> = mapOf(),
                 val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
                 val tripConnectors: List<TripConnector> = listOf()) {
@@ -161,5 +175,34 @@ class Timetable(val metaData: TimetableMetaData,
             log.info { LogEntryManager.endLogEntry() }
             return ttCompressed
         }
+    }
+
+    fun toCsv() {
+        Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
+            println(ttProp.findAnnotation<CSVFile>()?.fileName)
+            when (val elements = ttProp.get(this)) {
+                is List<*> -> {
+                    println("A List: $ttProp")
+                    println(elements.size)
+                    processCollection(elements)
+                }
+                is Map<*, *> -> {
+                    println("A Map: $ttProp")
+                    println(elements.size)
+                    processCollection(elements.values)
+                }
+                else -> println("Neither: $ttProp")
+            }
+        }
+    }
+
+    private fun processCollection(elements: Collection<*>) {
+        val l = elements.map { el ->
+            el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
+                elProp.findAnnotation<CSVColumn>() != null
+            }?.map { elProp -> elProp.findAnnotation<CSVColumn>()?.columnName to formatToString(elProp.get(el)) }?.toMap()
+        }
+        println(l)
+        l
     }
 }

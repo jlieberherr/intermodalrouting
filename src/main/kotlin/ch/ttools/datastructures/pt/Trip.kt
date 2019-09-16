@@ -1,5 +1,6 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.parsers.CSVColumn
 import mu.KotlinLogging
 
 private val log = KotlinLogging.logger {}
@@ -14,11 +15,11 @@ private val log = KotlinLogging.logger {}
  * - The departure-time of the first [TripSection] must be >= 0.
  * - All times refer to the time zone of the [Operator] of the first [TripSection].
  */
-class Trip(val id: String,
+class Trip(@CSVColumn("id") val id: String,
            val tripSections: List<TripSection>,
-           val operator: Operator = Operator.DEFAULT_OPERATOR,
-           val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
-           val tripType: TripType = TripType.UNDEFINED) {
+           @CSVColumn("operator_id") val operator: Operator = Operator.DEFAULT_OPERATOR,
+           @CSVColumn("operating_day_period_id") val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
+           @CSVColumn("trip_type") val tripType: TripType = TripType.UNDEFINED) {
     init {
         tripSections.forEachIndexed { ind, tS ->
             if (tS.dep > tS.arr) throw IllegalStateException("dep (${tS.dep}) in " +

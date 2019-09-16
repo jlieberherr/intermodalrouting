@@ -1,5 +1,8 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.PATH_SAMPLE_GTFS_FEED_SMALL_CH
+import ch.ttools.parsers.parseGTFS
+import ch.ttools.parsers.toTimetable
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -197,5 +200,11 @@ class TimetableTest {
         assertEquals(footpaths, ttComp.footpaths)
         assertEquals(operatorPerId, ttComp.operatorPerId)
         assertEquals(listOf(operatinDays1, operatingDays1Or2), ttComp.operatingDayPeriodPerId.values.toList())
+    }
+
+    @Test
+    fun testToCsv() {
+        val tt = parseGTFS(PATH_SAMPLE_GTFS_FEED_SMALL_CH).toTimetable()
+        tt.toCsv()
     }
 }
