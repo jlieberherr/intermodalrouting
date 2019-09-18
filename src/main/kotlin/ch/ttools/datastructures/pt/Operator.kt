@@ -1,13 +1,14 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.parsers.CSVColumn
 import java.util.*
 
 /**
  * Represents an operator.
  */
-class Operator(val id: String,
-               val name: String = "",
-               val timeZone: TimeZone = TimeZone.getTimeZone("CET")) {
+class Operator(@CSVColumn("id") val id: String,
+               @CSVColumn("name") val name: String = "",
+               @CSVColumn("time_zone") val timeZone: TimeZone = TimeZone.getTimeZone("CET")) {
     companion object {
         val DEFAULT_OPERATOR = Operator("default", "default operator")
     }

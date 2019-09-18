@@ -104,10 +104,10 @@ enum class TripType(val id: Int, val typeName: String) {
  */
 class TripSection(fromStop: Stop,
                   toStop: Stop,
-                  val dep: Int,
-                  val arr: Int,
-                  val boardingAllowed: Boolean = true,
-                  val alightingAllowed: Boolean = true)
+                  @CSVColumn("dep") val dep: Int,
+                  @CSVColumn("arr") val arr: Int,
+                  @CSVColumn("boarding_allowed") val boardingAllowed: Boolean = true,
+                  @CSVColumn("alighting_allowed") val alightingAllowed: Boolean = true)
     : Section(fromStop, toStop) {
 
     var trip: Trip? = null
@@ -119,6 +119,8 @@ class TripSection(fromStop: Stop,
                 else -> field = trip
             }
         }
+
+    var indexInTrip = this.trip?.tripSections?.indexOf(this) // TODO("test this")
 
     override fun toString(): String {
         return "TripSection(" +
@@ -169,8 +171,10 @@ class TripSection(fromStop: Stop,
  */
 class TripConnector(val fromTripSection: TripSection,
                     val toTripSection: TripSection,
-                    val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD) {
+                    @CSVColumn("operating_day_period_id") val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD) {
     init {
+        fromTripSection.trip ?: throw IllegalStateException("Trip in fromTripSection is null.")
+        toTripSection.trip ?: throw IllegalStateException("Trip in fromTripSection is null.")
         if (fromTripSection.toStop != toTripSection.fromStop)
             throw IllegalStateException("${fromTripSection::toStop.name} (${fromTripSection.toStop}) in " +
                     "${::fromTripSection.name} doesn't equal ${toTripSection::fromStop.name} " +
@@ -180,6 +184,13 @@ class TripConnector(val fromTripSection: TripSection,
         if (!toTripSection.boardingAllowed) throw
         IllegalStateException("Cannot define a TripConnector to a TripSection on which boarding is not allowed ($toTripSection).")
     }
+
+    // TODO("test this")
+    @CSVColumn("from_trip_id") val fromTrip = fromTripSection.trip
+    @CSVColumn("from_trip_section_index") val fromTripSectionIndex = fromTripSection.indexInTrip
+
+    @CSVColumn("to_trip_id") val toTrip = fromTripSection.trip
+    @CSVColumn("to_trip_section_index") val toTripSectionIndex = toTripSection.indexInTrip
 
     override fun toString(): String {
         return "TripConnector(fromTripSection=$fromTripSection, toTripSection=$toTripSection, " +

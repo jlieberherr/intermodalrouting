@@ -2,7 +2,6 @@ package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
 import ch.ttools.parsers.CSVFile
-import ch.ttools.parsers.RowSerializer
 import ch.ttools.parsers.formatToString
 import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
@@ -16,14 +15,7 @@ private val log = KotlinLogging.logger {}
 /**
  * Container for meta-data of a [Timetable].
  */
-class TimetableMetaData(@CSVColumn("start_date") val startDate: LocalDate, @CSVColumn("end_date") val endDate: LocalDate) : RowSerializer<TimetableMetaData> {
-    override fun toCsvRow(element: TimetableMetaData): Array<String> {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
-    }
-
-    override fun fromCsvRow(row: Array<String>): TimetableMetaData {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
-    }
+class TimetableMetaData(@CSVColumn("start_date") val startDate: LocalDate, @CSVColumn("end_date") val endDate: LocalDate) {
 
     fun getNbDays(): Int {
         return getDayIndex(endDate) + 1
@@ -44,11 +36,11 @@ class TimetableMetaData(@CSVColumn("start_date") val startDate: LocalDate, @CSVC
  */
 class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
                 @CSVFile("trips") val tripPerId: Map<String, Trip> = mapOf(),
-                val stopPerId: Map<String, Stop> = mapOf(),
+                @CSVFile("stops") val stopPerId: Map<String, Stop> = mapOf(),
                 @CSVFile("footpaths") val footpaths: List<Footpath> = listOf(),
-                val operatorPerId: Map<String, Operator> = mapOf(),
-                val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
-                val tripConnectors: List<TripConnector> = listOf()) {
+                @CSVFile("operators") val operatorPerId: Map<String, Operator> = mapOf(),
+                @CSVFile("operating_day_periods") val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
+                @CSVFile("trip_connectors") val tripConnectors: List<TripConnector> = listOf()) {
     init {
         log.info { LogEntryManager.startLogEntry("validating Timetable") }
         fun <T> checkContained(setToBeContained: Set<T>, setToContain: Set<T>,
@@ -74,7 +66,7 @@ class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
 
         val allTripSectionsInTripConnectors =
                 tripConnectors.flatMap { listOf(it.fromTripSection, it.toTripSection) }.toSet()
-        checkContained(allTripSectionsInTripConnectors, getAllTripSections().toSet(),
+        checkContained(allTripSectionsInTripConnectors, tripPerId.values.flatMap { it.tripSections }.toSet(),
                 TripSection::class.simpleName, ::tripPerId.name, ::tripConnectors.name)
 
         // if all TripSections in a TripConnector are in a TripSection of a Trip,
@@ -85,9 +77,9 @@ class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
         checkContained(allOperatorsInTrips, operatorPerId.values.toSet(),
                 Operator::class.simpleName, ::tripPerId.name, ::operatorPerId.name)
 
-        val occuringTimeZones = operatorPerId.values.groupingBy { it.timeZone }.eachCount()
-        if (occuringTimeZones.size != 1) {
-            log.warn { "Time zone not unique: $occuringTimeZones" }
+        val occurringTimeZones = operatorPerId.values.groupingBy { it.timeZone }.eachCount()
+        if (occurringTimeZones.size != 1) {
+            log.warn { "Time zone not unique: $occurringTimeZones" }
         }
 
         val allOperationDayPeriodsInTrips = tripPerId.values.map { it.operatingDays }.toSet()
@@ -111,14 +103,14 @@ class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
         return metaData.getDayIndex(date)
     }
 
-    private fun getAllTripSections() = tripPerId.values.flatMap { it.tripSections }
+    @CSVFile("trip_sections") val allTripSections = tripPerId.values.flatMap { it.tripSections }
 
     override fun toString(): String {
         return "Timetable(startDate=${metaData.startDate}, endDate=${metaData.endDate}, " +
                 "#Stops=${stopPerId.size}, " +
                 "#Footpaths=${footpaths.size}, " +
                 "#Trips=${tripPerId.size}, " +
-                "#TripSections=${getAllTripSections().size}, " +
+                "#TripSections=${allTripSections.size}, " +
                 "#TripConnectors=${tripConnectors.size} " +
                 "#Operators=${operatorPerId.size}, " +
                 "#OperatingDayPeriods=${operatingDayPeriodPerId.size})"

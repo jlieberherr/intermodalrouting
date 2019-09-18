@@ -1,9 +1,11 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.parsers.CSVColumn
+
 /**
  * Represents a point on the surface of the earth in WGS84-coordinates.
  */
-open class Point(val easting: Double, val northing: Double) {
+open class Point(@CSVColumn("easting") val easting: Double, @CSVColumn("northing") val northing: Double) {
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

@@ -1,11 +1,12 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.parsers.CSVColumn
 import java.time.LocalDate
 
 /**
  * Defines the operating days of a operating day sequence within the timetable period.
  */
-class OperatingDayPeriod(val id: Int, val operatingDays: List<Boolean>) {
+class OperatingDayPeriod(@CSVColumn("id") val id: Int, @CSVColumn("operation_days") val operatingDays: List<Boolean>) {
 
     companion object {
         val DEFAULT_OPERATING_DAY_PERIOD = OperatingDayPeriod(1, listOf(true))

@@ -1,13 +1,15 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.parsers.CSVColumn
+
 
 /**
  * Represents a public transit stop.
  * N.B. Two stops are equal if they have the same [id].
  */
-class Stop(val id: String,
-           val code: String = "",
-           val name: String = "",
+class Stop(@CSVColumn("id") val id: String,
+           @CSVColumn("code") val code: String = "",
+           @CSVColumn("name") val name: String = "",
            easting: Double = DEFAULT_STOP_COORDINATE_EASTING_NORTHING,
            northing: Double = DEFAULT_STOP_COORDINATE_EASTING_NORTHING)
     : Point(easting, northing) {
