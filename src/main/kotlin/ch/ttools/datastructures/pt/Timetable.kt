@@ -3,8 +3,14 @@ package ch.ttools.datastructures.pt
 import ch.ttools.parsers.CSVColumn
 import ch.ttools.parsers.CSVFile
 import ch.ttools.parsers.formatToString
+import ch.ttools.utils.CSV_DELIMITER
 import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
+import org.apache.commons.csv.CSVFormat
+import org.apache.commons.csv.CSVPrinter
+import java.io.FileWriter
+import java.nio.file.Path
+import java.nio.file.Paths
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.reflect.full.findAnnotation
@@ -169,26 +175,28 @@ class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
         }
     }
 
-    fun toCsv() {
+    fun toCsv(pathToFolder: String) {
         Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
-            println(ttProp.findAnnotation<CSVFile>()?.fileName)
+            val fullFileName = Paths.get(pathToFolder, ttProp.findAnnotation<CSVFile>()?.fileName)
             when (val elements = ttProp.get(this)) {
                 is List<*> -> {
-                    println("A List: $ttProp")
-                    println(elements.size)
-                    processCollection(elements)
+                    writeElementsToCsv(elements, fullFileName)
                 }
                 is Map<*, *> -> {
-                    println("A Map: $ttProp")
-                    println(elements.size)
-                    processCollection(elements.values)
+                    writeElementsToCsv(elements.values, fullFileName)
                 }
                 else -> println("Neither: $ttProp")
             }
         }
     }
 
-    private fun processCollection(elements: Collection<*>) {
+    private fun writeElementsToCsv(elements: Collection<*>, fullFilePath: Path) {
+        val properties = elements.map { el ->
+            el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
+                elProp.findAnnotation<CSVColumn>() != null
+            }
+        val csvWriter = CSVPrinter(FileWriter(fullFilePath.toString()), CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER))
+
         val l = elements.map { el ->
             el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
                 elProp.findAnnotation<CSVColumn>() != null

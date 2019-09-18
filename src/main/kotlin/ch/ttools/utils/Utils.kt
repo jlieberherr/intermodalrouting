@@ -3,6 +3,8 @@ package ch.ttools.utils
 import java.time.LocalDate
 import java.util.*
 
+const val CSV_DELIMITER = ';'
+
 const val NUMBER_SECONDS_PER_MINUTE = 60
 const val NUMBER_SECONDS_PER_HOUR = 60 * NUMBER_SECONDS_PER_MINUTE
 const val NUMBER_SECONDS_PER_DAY = 24 * NUMBER_SECONDS_PER_HOUR
