@@ -10,3 +10,4 @@ const val PATH_SAMPLE_GTFS_FEED = PATH_RESOURCES + "sample-feed-1.zip"
 // filtered routes ["1-85-j19-1", "61-265-Y-j19-1", "26-759-j19-1", "90-73-Y-j19-1", "6-1-j19-1"]
 const val PATH_SAMPLE_GTFS_FEED_SMALL_CH = PATH_RESOURCES + "gtfsfp20192018-12-05_small.zip"
 
+const val PATH_OUTPUT = "output"

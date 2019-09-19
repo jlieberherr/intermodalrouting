@@ -4,15 +4,11 @@ import ch.ttools.datastructures.pt.OperatingDayPeriod
 import ch.ttools.datastructures.pt.Operator
 import ch.ttools.datastructures.pt.Stop
 import ch.ttools.datastructures.pt.TripType
-
-interface RowSerializer<T> {
-    fun toCsvRow(element: T): Array<String>
-    fun fromCsvRow(row: Array<String>): T
-}
+import kotlin.reflect.KClass
 
 
 @Target(AnnotationTarget.PROPERTY)
-annotation class CSVFile(val fileName: String)
+annotation class CSVFile(val fileName: String, val type: KClass<out Any>)
 
 @Target(AnnotationTarget.PROPERTY)
 annotation class CSVColumn(val columnName: String)

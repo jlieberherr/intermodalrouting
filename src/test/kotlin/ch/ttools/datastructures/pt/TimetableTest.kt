@@ -1,5 +1,6 @@
 package ch.ttools.datastructures.pt
 
+import ch.ttools.PATH_OUTPUT
 import ch.ttools.PATH_SAMPLE_GTFS_FEED_SMALL_CH
 import ch.ttools.parsers.parseGTFS
 import ch.ttools.parsers.toTimetable
@@ -117,6 +118,8 @@ class TimetableTest {
         val metaData = TimetableMetaData(startDate, endDate)
         val tS1 = TripSection(Stop("1"), Stop("2"), 10, 20)
         val tS2 = TripSection(Stop("2"), Stop("3"), 22, 30)
+        Trip("1", listOf(tS1))
+        Trip("2", listOf(tS2))
         val tC = TripConnector(tS1, tS2)
         assertFailsWith<IllegalStateException> { Timetable(metaData, tripConnectors = listOf(tC)) }
     }
@@ -205,6 +208,6 @@ class TimetableTest {
     @Test
     fun testToCsv() {
         val tt = parseGTFS(PATH_SAMPLE_GTFS_FEED_SMALL_CH).toTimetable()
-        tt.toCsv()
+        tt.toCsv(PATH_OUTPUT)
     }
 }

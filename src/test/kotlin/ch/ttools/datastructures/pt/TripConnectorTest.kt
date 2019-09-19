@@ -12,6 +12,8 @@ class TripConnectorTest {
         val stop3 = Stop("3")
         val tS1 = TripSection(stop1, stop2, 100, 120)
         val tS2 = TripSection(stop2, stop3, 130, 150)
+        Trip("1", listOf(tS1))
+        Trip("2", listOf(tS2))
         val aTripConnector = TripConnector(tS1, tS2)
         assertEquals(tS1, aTripConnector.fromTripSection)
         assertEquals(tS2, aTripConnector.toTripSection)

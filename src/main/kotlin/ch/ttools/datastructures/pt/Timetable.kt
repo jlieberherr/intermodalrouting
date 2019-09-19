@@ -2,7 +2,6 @@ package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
 import ch.ttools.parsers.CSVFile
-import ch.ttools.parsers.formatToString
 import ch.ttools.utils.CSV_DELIMITER
 import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
@@ -13,6 +12,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.reflect.KClass
 import kotlin.reflect.full.findAnnotation
 import kotlin.reflect.full.memberProperties
 
@@ -40,13 +40,13 @@ class TimetableMetaData(@CSVColumn("start_date") val startDate: LocalDate, @CSVC
 /**
  * Represents a public transit timetable.
  */
-class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
-                @CSVFile("trips") val tripPerId: Map<String, Trip> = mapOf(),
-                @CSVFile("stops") val stopPerId: Map<String, Stop> = mapOf(),
-                @CSVFile("footpaths") val footpaths: List<Footpath> = listOf(),
-                @CSVFile("operators") val operatorPerId: Map<String, Operator> = mapOf(),
-                @CSVFile("operating_day_periods") val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
-                @CSVFile("trip_connectors") val tripConnectors: List<TripConnector> = listOf()) {
+class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: TimetableMetaData,
+                @CSVFile("trips", Trip::class) val tripPerId: Map<String, Trip> = mapOf(),
+                @CSVFile("stops", Stop::class) val stopPerId: Map<String, Stop> = mapOf(),
+                @CSVFile("footpaths", Footpath::class) val footpaths: List<Footpath> = listOf(),
+                @CSVFile("operators", Operator::class) val operatorPerId: Map<String, Operator> = mapOf(),
+                @CSVFile("operating_day_periods", OperatingDayPeriod::class) val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
+                @CSVFile("trip_connectors", TripConnector::class) val tripConnectors: List<TripConnector> = listOf()) {
     init {
         log.info { LogEntryManager.startLogEntry("validating Timetable") }
         fun <T> checkContained(setToBeContained: Set<T>, setToContain: Set<T>,
@@ -109,7 +109,8 @@ class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
         return metaData.getDayIndex(date)
     }
 
-    @CSVFile("trip_sections") val allTripSections = tripPerId.values.flatMap { it.tripSections }
+    @CSVFile("trip_sections", TripSection::class)
+    val allTripSections = tripPerId.values.flatMap { it.tripSections }
 
     override fun toString(): String {
         return "Timetable(startDate=${metaData.startDate}, endDate=${metaData.endDate}, " +
@@ -177,32 +178,35 @@ class Timetable(@CSVFile("meta_data") val metaData: TimetableMetaData,
 
     fun toCsv(pathToFolder: String) {
         Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
-            val fullFileName = Paths.get(pathToFolder, ttProp.findAnnotation<CSVFile>()?.fileName)
+            val fullFileName = Paths.get(pathToFolder, ttProp.findAnnotation<CSVFile>()?.fileName + ".csv")
+            val type = ttProp.findAnnotation<CSVFile>()?.type ?: error("Type must be defined.")
             when (val elements = ttProp.get(this)) {
                 is List<*> -> {
-                    writeElementsToCsv(elements, fullFileName)
+                    writeElementsToCsv(type, elements, fullFileName)
                 }
                 is Map<*, *> -> {
-                    writeElementsToCsv(elements.values, fullFileName)
+                    writeElementsToCsv(type, elements.values, fullFileName)
                 }
                 else -> println("Neither: $ttProp")
             }
         }
     }
 
-    private fun writeElementsToCsv(elements: Collection<*>, fullFilePath: Path) {
-        val properties = elements.map { el ->
-            el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
-                elProp.findAnnotation<CSVColumn>() != null
-            }
-        val csvWriter = CSVPrinter(FileWriter(fullFilePath.toString()), CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER))
-
-        val l = elements.map { el ->
-            el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
-                elProp.findAnnotation<CSVColumn>() != null
-            }?.map { elProp -> elProp.findAnnotation<CSVColumn>()?.columnName to formatToString(elProp.get(el)) }?.toMap()
+    private fun writeElementsToCsv(type: KClass<out Any>, elements: Collection<*>, fullFilePath: Path) {
+        // TODO("clean all that. it does not work as expected")
+        val properties = type?.memberProperties?.filter { elProp ->
+            elProp.findAnnotation<CSVColumn>() != null
         }
-        println(l)
-        l
+        println(properties)
+        val csvWriter = CSVPrinter(FileWriter(fullFilePath.toString()), CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER).withHeader(*properties.map { it.name }.toTypedArray()))
+
+        elements.forEach { el ->
+            csvWriter.printRecord(properties.map { prop -> prop.name to el }.toMap())
+        }
+//            el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
+//                elProp.findAnnotation<CSVColumn>() != null
+//            }?.forEach { elProp ->
+//                csvWriter.print(elProp.findAnnotation<CSVColumn>()?.columnName to formatToString(elProp.get(el)) }?.toMap())
     }
+//        println(l)
 }
