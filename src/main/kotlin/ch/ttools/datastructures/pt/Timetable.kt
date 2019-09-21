@@ -201,12 +201,10 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
         val csvWriter = CSVPrinter(FileWriter(fullFilePath.toString()), CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER).withHeader(*properties.map { it.name }.toTypedArray()))
 
         elements.forEach { el ->
-            csvWriter.printRecord(properties.map { prop -> prop.name to el }.toMap())
+            val csvRow = el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
+                elProp.findAnnotation<CSVColumn>() != null
+            }?.map { elProp -> elProp.findAnnotation<CSVColumn>()?.columnName to (elProp.get(el)) }?.toMap()
+            csvWriter.printRecord(csvRow)
         }
-//            el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
-//                elProp.findAnnotation<CSVColumn>() != null
-//            }?.forEach { elProp ->
-//                csvWriter.print(elProp.findAnnotation<CSVColumn>()?.columnName to formatToString(elProp.get(el)) }?.toMap())
     }
-//        println(l)
 }
