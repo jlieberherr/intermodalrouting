@@ -7,9 +7,9 @@ import ch.ttools.parsers.CSVColumn
  * Represents a public transit stop.
  * N.B. Two stops are equal if they have the same [id].
  */
-class Stop(@CSVColumn("id") val id: String,
-           @CSVColumn("code") val code: String = "",
-           @CSVColumn("name") val name: String = "",
+class Stop(@CSVColumn("id", 1) val id: String,
+           @CSVColumn("code", 2) val code: String = "",
+           @CSVColumn("name", 3) val name: String = "",
            easting: Double = DEFAULT_STOP_COORDINATE_EASTING_NORTHING,
            northing: Double = DEFAULT_STOP_COORDINATE_EASTING_NORTHING)
     : Point(easting, northing) {

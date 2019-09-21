@@ -11,7 +11,7 @@ import kotlin.reflect.KClass
 annotation class CSVFile(val fileName: String, val type: KClass<out Any>)
 
 @Target(AnnotationTarget.PROPERTY)
-annotation class CSVColumn(val columnName: String)
+annotation class CSVColumn(val columnName: String, val orderIndex: Int)
 
 fun formatToString(el: Any?): String {
     return when (el) {

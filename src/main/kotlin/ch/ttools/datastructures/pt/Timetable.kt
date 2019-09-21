@@ -2,6 +2,7 @@ package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
 import ch.ttools.parsers.CSVFile
+import ch.ttools.parsers.formatToString
 import ch.ttools.utils.CSV_DELIMITER
 import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
@@ -21,7 +22,8 @@ private val log = KotlinLogging.logger {}
 /**
  * Container for meta-data of a [Timetable].
  */
-class TimetableMetaData(@CSVColumn("start_date") val startDate: LocalDate, @CSVColumn("end_date") val endDate: LocalDate) {
+class TimetableMetaData(@CSVColumn("start_date", 1) val startDate: LocalDate,
+                        @CSVColumn("end_date", 2) val endDate: LocalDate) {
 
     fun getNbDays(): Int {
         return getDayIndex(endDate) + 1
@@ -193,18 +195,20 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
     }
 
     private fun writeElementsToCsv(type: KClass<out Any>, elements: Collection<*>, fullFilePath: Path) {
-        // TODO("clean all that. it does not work as expected")
-        val properties = type?.memberProperties?.filter { elProp ->
+        // TODO check, that sorting order is unique
+        // TODO smarter formatToString?
+        val headers = type.memberProperties.filter { elProp ->
             elProp.findAnnotation<CSVColumn>() != null
+        }.sortedBy { elProp -> elProp.findAnnotation<CSVColumn>()?.orderIndex }.map { elProp -> elProp.findAnnotation<CSVColumn>()?.columnName }.toTypedArray()
+        CSVPrinter(FileWriter(fullFilePath.toString()), CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER).withHeader(*headers)).use { csvWriter ->
+            elements.forEach { el ->
+                val csvRow = el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
+                    elProp.findAnnotation<CSVColumn>() != null
+                }?.sortedBy { elProp -> elProp.findAnnotation<CSVColumn>()?.orderIndex }?.map { elProp -> formatToString(elProp.get(el)) }
+                csvWriter.printRecord(csvRow)
+            }
         }
-        println(properties)
-        val csvWriter = CSVPrinter(FileWriter(fullFilePath.toString()), CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER).withHeader(*properties.map { it.name }.toTypedArray()))
 
-        elements.forEach { el ->
-            val csvRow = el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
-                elProp.findAnnotation<CSVColumn>() != null
-            }?.map { elProp -> elProp.findAnnotation<CSVColumn>()?.columnName to (elProp.get(el)) }?.toMap()
-            csvWriter.printRecord(csvRow)
-        }
+
     }
 }

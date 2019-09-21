@@ -6,9 +6,9 @@ import java.util.*
 /**
  * Represents an operator.
  */
-class Operator(@CSVColumn("id") val id: String,
-               @CSVColumn("name") val name: String = "",
-               @CSVColumn("time_zone") val timeZone: TimeZone = TimeZone.getTimeZone("CET")) {
+class Operator(@CSVColumn("id", 1) val id: String,
+               @CSVColumn("name", 2) val name: String = "",
+               @CSVColumn("time_zone", 3) val timeZone: TimeZone = TimeZone.getTimeZone("CET")) {
     companion object {
         val DEFAULT_OPERATOR = Operator("default", "default operator")
     }

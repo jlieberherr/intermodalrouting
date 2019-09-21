@@ -15,11 +15,11 @@ private val log = KotlinLogging.logger {}
  * - The departure-time of the first [TripSection] must be >= 0.
  * - All times refer to the time zone of the [Operator] of the first [TripSection].
  */
-class Trip(@CSVColumn("id") val id: String,
+class Trip(@CSVColumn("id", 1) val id: String,
            val tripSections: List<TripSection>,
-           @CSVColumn("operator_id") val operator: Operator = Operator.DEFAULT_OPERATOR,
-           @CSVColumn("operating_day_period_id") val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
-           @CSVColumn("trip_type") val tripType: TripType = TripType.UNDEFINED) {
+           @CSVColumn("operator_id", 2) val operator: Operator = Operator.DEFAULT_OPERATOR,
+           @CSVColumn("operating_day_period_id", 3) val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
+           @CSVColumn("trip_type", 4) val tripType: TripType = TripType.UNDEFINED) {
     init {
         tripSections.forEachIndexed { ind, tS ->
             if (tS.dep > tS.arr) throw IllegalStateException("dep (${tS.dep}) in " +
@@ -104,10 +104,10 @@ enum class TripType(val id: Int, val typeName: String) {
  */
 class TripSection(fromStop: Stop,
                   toStop: Stop,
-                  @CSVColumn("dep") val dep: Int,
-                  @CSVColumn("arr") val arr: Int,
-                  @CSVColumn("boarding_allowed") val boardingAllowed: Boolean = true,
-                  @CSVColumn("alighting_allowed") val alightingAllowed: Boolean = true)
+                  @CSVColumn("dep", 2) val dep: Int,
+                  @CSVColumn("arr", 3) val arr: Int,
+                  @CSVColumn("boarding_allowed", 4) val boardingAllowed: Boolean = true,
+                  @CSVColumn("alighting_allowed", 5) val alightingAllowed: Boolean = true)
     : Section(fromStop, toStop) {
 
     var trip: Trip? = null
@@ -171,7 +171,7 @@ class TripSection(fromStop: Stop,
  */
 class TripConnector(val fromTripSection: TripSection,
                     val toTripSection: TripSection,
-                    @CSVColumn("operating_day_period_id") val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD) {
+                    @CSVColumn("operating_day_period_id", 5) val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD) {
     init {
         fromTripSection.trip ?: throw IllegalStateException("Trip in fromTripSection is null.")
         toTripSection.trip ?: throw IllegalStateException("Trip in fromTripSection is null.")
@@ -186,11 +186,15 @@ class TripConnector(val fromTripSection: TripSection,
     }
 
     // TODO("test this")
-    @CSVColumn("from_trip_id") val fromTrip = fromTripSection.trip
-    @CSVColumn("from_trip_section_index") val fromTripSectionIndex = fromTripSection.indexInTrip
+    @CSVColumn("from_trip_id", 1)
+    val fromTrip = fromTripSection.trip
+    @CSVColumn("from_trip_section_index", 2)
+    val fromTripSectionIndex = fromTripSection.indexInTrip
 
-    @CSVColumn("to_trip_id") val toTrip = fromTripSection.trip
-    @CSVColumn("to_trip_section_index") val toTripSectionIndex = toTripSection.indexInTrip
+    @CSVColumn("to_trip_id", 3)
+    val toTrip = fromTripSection.trip
+    @CSVColumn("to_trip_section_index", 4)
+    val toTripSectionIndex = toTripSection.indexInTrip
 
     override fun toString(): String {
         return "TripConnector(fromTripSection=$fromTripSection, toTripSection=$toTripSection, " +
