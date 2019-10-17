@@ -129,6 +129,7 @@ class TripSection(fromStop: Stop,
             }
         }
 
+    // TODO("put this into csv as well")
     var indexInTrip = this.trip?.tripSections?.indexOf(this) // TODO("test this")
 
     override fun toString(): String {
