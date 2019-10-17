@@ -34,7 +34,7 @@ fun GTFSFeed.toTimetable(): Timetable {
     val endDate = this.getFeedInfo()?.feed_end_date ?: this.datesOfService?.max()
     ?: throw IllegalStateException("no end date defined in feed")
     val stops = this.stops.values.map {
-        Stop(it.stop_id, it.stop_code ?: "", it.stop_name ?: "", it.stop_lon, it.stop_lon)
+        Stop(it.stop_id, it.stop_code ?: "", it.stop_name ?: "", it.stop_lon, it.stop_lat)
     }
     val metaData = TimetableMetaData(startDate, endDate)
     val stopsPerId = stops.map { it.id to it }.toMap()
