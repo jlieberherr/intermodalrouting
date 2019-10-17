@@ -6,6 +6,7 @@ import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
 import org.apache.commons.csv.CSVFormat
 import org.apache.commons.csv.CSVPrinter
+import java.io.File
 import java.io.FileWriter
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -192,8 +193,9 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
     }
 
     fun toCsv(pathToFolder: String) {
-        // TODO(clear folder)
         log.info { LogEntryManager.startLogEntry("Start writing Timetable to CSV-files") }
+        val dir = File(pathToFolder)
+        if (!dir.exists()) dir.mkdir()
         Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
             val fullFileName = Paths.get(pathToFolder, ttProp.findAnnotation<CSVFile>()?.fileName + ".csv")
             val type = ttProp.findAnnotation<CSVFile>()?.type ?: error("Type must be defined.")
