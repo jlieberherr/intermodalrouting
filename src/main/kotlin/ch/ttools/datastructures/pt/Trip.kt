@@ -79,6 +79,7 @@ class Trip(@CSVColumn("id", 1) val id: String,
 
 /**
  * Trip types.
+ * According to the route_type's in gtfs, @see <a href="https://developers.google.com/transit/gtfs/reference#tripstxt">gtfs reference</a>
  */
 enum class TripType(val id: Int, val typeName: String) {
     TRAM(0, "Tram"),
@@ -94,6 +95,14 @@ enum class TripType(val id: Int, val typeName: String) {
     override fun toString(): String {
         return "TripType(id=$id, typeName='$typeName')"
     }
+
+    companion object {
+        private val byId = values().map { it.id to it }.toMap()
+        fun getById(id: Int): TripType {
+            return byId[id] ?: UNDEFINED
+        }
+    }
+
 }
 
 /**

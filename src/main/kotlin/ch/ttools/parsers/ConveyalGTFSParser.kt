@@ -58,6 +58,10 @@ fun GTFSFeed.toTimetable(): Timetable {
         it.trip_id to operatorPerId[this.routes[it.route_id]?.agency_id]
     }.toMap()
 
+    val routeTypePerTripId = this.trips.values.map {
+        it.trip_id to this.routes[it.route_id]?.route_type
+    }.toMap()
+
     val serviceIdPerTripId = this.trips.values.map { it.trip_id to it.service_id }.toMap()
 
     val bitFieldPerOldId = mutableMapOf<String, List<Boolean>>()
@@ -110,7 +114,8 @@ fun GTFSFeed.toTimetable(): Timetable {
                 it.trip_id,
                 tripSectionsPerTripId.getOrPut(it.trip_id, ::mutableListOf).toList(),
                 operatingDays = actOperatingDayPeriod,
-                operator = operatorPerTripId[it.trip_id] ?: error("No Operator for Trip ${it.trip_id}")
+                operator = operatorPerTripId[it.trip_id] ?: error("No Operator for Trip ${it.trip_id}"),
+                tripType = TripType.getById(routeTypePerTripId[it.trip_id] ?: TripType.UNDEFINED.id)
         )
     }.toMap()
     log.info { LogEntryManager.endLogEntry() }

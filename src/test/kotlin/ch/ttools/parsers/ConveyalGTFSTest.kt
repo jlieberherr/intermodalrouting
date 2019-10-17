@@ -4,6 +4,7 @@ import ch.ttools.PATH_SAMPLE_GTFS_FEED
 import ch.ttools.PATH_SAMPLE_GTFS_FEED_SMALL_CH
 import ch.ttools.datastructures.pt.OperatingDayPeriod
 import ch.ttools.datastructures.pt.TimetableMetaData
+import ch.ttools.datastructures.pt.TripType
 import ch.ttools.utils.hHMMSSToSeconds
 import com.conveyal.gtfs.GTFSFeed
 import com.conveyal.gtfs.model.Calendar
@@ -39,6 +40,7 @@ class ConveyalGTFSTest {
         val aTrip = tt.tripPerId["CITY1"] ?: error("")
         assertEquals("CITY1", aTrip.id)
         assertEquals(4, aTrip.tripSections.size)
+        assertEquals(TripType.BUS, aTrip.tripType)
         assertEquals(hHMMSSToSeconds("06:00:00"), aTrip.tripSections[0].dep)
         assertEquals(hHMMSSToSeconds("06:05:00"), aTrip.tripSections[0].arr)
         assertEquals(hHMMSSToSeconds("06:14:00"), aTrip.tripSections[2].dep)
@@ -78,6 +80,7 @@ class ConveyalGTFSTest {
         val aTrip = tt.tripPerId["1.TA.26-759-j19-1.1.R"] ?: error("")
         assertEquals("1.TA.26-759-j19-1.1.R", aTrip.id)
         assertEquals(8, aTrip.tripSections.size)
+        assertEquals(TripType.UNDEFINED, aTrip.tripType)  // trip-types not defined correctly in the gtfs-feed!
         assertEquals(hHMMSSToSeconds("28:18:00"), aTrip.tripSections[0].dep)
         assertEquals(hHMMSSToSeconds("28:19:00"), aTrip.tripSections[0].arr)
         assertEquals(hHMMSSToSeconds("28:19:00"), aTrip.tripSections[2].dep)
