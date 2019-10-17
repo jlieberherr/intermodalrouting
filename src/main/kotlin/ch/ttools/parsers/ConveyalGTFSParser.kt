@@ -123,6 +123,7 @@ fun GTFSFeed.toTimetable(): Timetable {
             tripPerId = tripPerId,
             operatingDayPeriodPerId = operatingDayPeriodPerNewId
     )
+    log.info { "Timetable statistics: $tt" }
     log.info { LogEntryManager.endLogEntry() }
     return tt
 }

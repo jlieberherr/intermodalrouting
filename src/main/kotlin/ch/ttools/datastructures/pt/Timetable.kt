@@ -1,8 +1,6 @@
 package ch.ttools.datastructures.pt
 
-import ch.ttools.parsers.CSVColumn
-import ch.ttools.parsers.CSVFile
-import ch.ttools.parsers.formatToString
+import ch.ttools.parsers.*
 import ch.ttools.utils.CSV_DELIMITER
 import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
@@ -99,7 +97,6 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
                 throw IllegalStateException("$oDP " + "contains ${oDP.operatingDays.size} days, " +
                         "but ${Timetable::class.simpleName} contains ${getNbDays()} days")
         }
-        log.info { this }
         log.info { LogEntryManager.endLogEntry() }
     }
 
@@ -172,25 +169,9 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
                 }
             }
             val ttCompressed = Timetable(metaData, HashMap(newTripPerId), stopPerId, footpaths, operatorPerId, HashMap(newOperatingDayPeriodPerId), tripConnectors)
-            log.info { "Timetable after compression:$ttCompressed" }
+            log.info { "Timetable after compression: $ttCompressed" }
             log.info { LogEntryManager.endLogEntry() }
             return ttCompressed
-        }
-    }
-
-    fun toCsv(pathToFolder: String) {
-        Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
-            val fullFileName = Paths.get(pathToFolder, ttProp.findAnnotation<CSVFile>()?.fileName + ".csv")
-            val type = ttProp.findAnnotation<CSVFile>()?.type ?: error("Type must be defined.")
-            when (val elements = ttProp.get(this)) {
-                is List<*> -> {
-                    writeElementsToCsv(type, elements, fullFileName)
-                }
-                is Map<*, *> -> {
-                    writeElementsToCsv(type, elements.values, fullFileName)
-                }
-                else -> println("Neither: $ttProp")
-            }
         }
     }
 
@@ -208,7 +189,31 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
                 csvWriter.printRecord(csvRow)
             }
         }
-
-
     }
+
+    fun toCsv(pathToFolder: String) {
+        // TODO(clear folder)
+        log.info { LogEntryManager.startLogEntry("Start writing Timetable to CSV-files") }
+        Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
+            val fullFileName = Paths.get(pathToFolder, ttProp.findAnnotation<CSVFile>()?.fileName + ".csv")
+            val type = ttProp.findAnnotation<CSVFile>()?.type ?: error("Type must be defined.")
+            // TODO(handle TimetableMetaData)
+            when (val elements = ttProp.get(this)) {
+                is List<*> -> {
+                    writeElementsToCsv(type, elements, fullFileName)
+                }
+                is Map<*, *> -> {
+                    writeElementsToCsv(type, elements.values, fullFileName)
+                }
+                else -> println("Neither: $ttProp")
+            }
+        }
+        log.info { LogEntryManager.endLogEntry() }
+    }
+}
+
+fun main(args: Array<String>) {
+    val pathGTFSIn = args[0]
+    val pathCsvOut = args[1]
+    parseGTFS(pathGTFSIn).toTimetable().toCsv(pathCsvOut)
 }
