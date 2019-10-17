@@ -193,6 +193,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
     }
 
     fun toCsv(pathToFolder: String) {
+        // TODO("collect csv's in zip-file")
         log.info { LogEntryManager.startLogEntry("Start writing Timetable to CSV-files") }
         val dir = File(pathToFolder)
         if (!dir.exists()) dir.mkdir()
