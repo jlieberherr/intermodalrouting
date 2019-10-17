@@ -197,7 +197,6 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
         Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
             val fullFileName = Paths.get(pathToFolder, ttProp.findAnnotation<CSVFile>()?.fileName + ".csv")
             val type = ttProp.findAnnotation<CSVFile>()?.type ?: error("Type must be defined.")
-            // TODO(handle TimetableMetaData)
             when (val elements = ttProp.get(this)) {
                 is List<*> -> {
                     writeElementsToCsv(type, elements, fullFileName)
@@ -205,7 +204,8 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
                 is Map<*, *> -> {
                     writeElementsToCsv(type, elements.values, fullFileName)
                 }
-                else -> println("Neither: $ttProp")
+                is TimetableMetaData -> writeElementsToCsv(type, listOf(elements), fullFileName)
+                else -> throw IllegalStateException("type serialization is not implemented yet: ${elements!!::class}")
             }
         }
         log.info { LogEntryManager.endLogEntry() }
