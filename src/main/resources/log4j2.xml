@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration status="WARN">
     <appenders>
-        <Console name="Console" target="SYSTEM_OUT">
-            <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
-        </Console>
-
-        <File name="MyFile" fileName="output/logs/log.log" additivity="false">
-            <PatternLayout pattern="%d{yyyy-mm-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
-        </File>
+        <console name="console" target="SYSTEM_OUT">
+            <patternlayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} (%F:%L) - %msg%n"/>
+        </console>
+        <file name="logfile" fileName="output/logs/log.txt">
+            <patternlayout pattern="%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} (%F:%L) - %msg%n"/>
+        </file>
     </appenders>
 
     <loggers>
         <root level="debug">
-            <appender-ref ref="Console" level="info"/>
-            <appender-ref ref="MyFile" level="info"/>
+            <appender-ref ref="console" level="info"/>
+            <appender-ref ref="logfile" level="info"/>
         </root>
     </loggers>
 </configuration>
