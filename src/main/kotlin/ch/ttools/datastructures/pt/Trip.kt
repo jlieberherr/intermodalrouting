@@ -113,10 +113,10 @@ enum class TripType(val id: Int, val typeName: String) {
  */
 class TripSection(fromStop: Stop,
                   toStop: Stop,
-                  @CSVColumn("dep", 2) val dep: Int,
-                  @CSVColumn("arr", 3) val arr: Int,
-                  @CSVColumn("boarding_allowed", 4) val boardingAllowed: Boolean = true,
-                  @CSVColumn("alighting_allowed", 5) val alightingAllowed: Boolean = true)
+                  @CSVColumn("dep", 3) val dep: Int,
+                  @CSVColumn("arr", 4) val arr: Int,
+                  @CSVColumn("boarding_allowed", 5) val boardingAllowed: Boolean = true,
+                  @CSVColumn("alighting_allowed", 6) val alightingAllowed: Boolean = true)
     : Section(fromStop, toStop) {
 
     var trip: Trip? = null

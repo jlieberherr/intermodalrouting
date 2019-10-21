@@ -177,11 +177,16 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
     }
 
     private fun writeElementsToCsv(type: KClass<out Any>, elements: Collection<*>, fullFilePath: Path) {
-        // TODO check, that sorting order is unique
-        // TODO smarter formatToString?
-        val headers = type.memberProperties.filter { elProp ->
+        val elProps = type.memberProperties.filter { elProp ->
             elProp.findAnnotation<CSVColumn>() != null
-        }.sortedBy { elProp -> elProp.findAnnotation<CSVColumn>()?.orderIndex }.map { elProp -> elProp.findAnnotation<CSVColumn>()?.columnName }.toTypedArray()
+        }
+        val orderIndices = elProps.map { elProp -> elProp.findAnnotation<CSVColumn>()?.orderIndex }
+        if (orderIndices.size != orderIndices.toSet().size) throw IllegalStateException("orderIndex in $type is not unique: $orderIndices.")
+        val headers = elProps.sortedBy { elProp ->
+            elProp.findAnnotation<CSVColumn>()?.orderIndex
+        }.map { elProp ->
+            elProp.findAnnotation<CSVColumn>()?.columnName
+        }.toTypedArray()
         CSVPrinter(FileWriter(fullFilePath.toString()), CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER).withHeader(*headers)).use { csvWriter ->
             elements.forEach { el ->
                 val csvRow = el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
