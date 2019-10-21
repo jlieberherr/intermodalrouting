@@ -37,7 +37,7 @@ class Trip(@CSVColumn("id", 1) val id: String,
                     "${TripSection::class.simpleName} in ${Trip::class.simpleName} with ${::id.name} $id " +
                     "must be >= 0, but is ${tripSections[0].dep}.")
         }
-        tripSections.forEachIndexed() { index, tS ->
+        tripSections.forEachIndexed { index, tS ->
             tS.trip = this
             tS.indexInTrip = index
         }
