@@ -37,7 +37,10 @@ class Trip(@CSVColumn("id", 1) val id: String,
                     "${TripSection::class.simpleName} in ${Trip::class.simpleName} with ${::id.name} $id " +
                     "must be >= 0, but is ${tripSections[0].dep}.")
         }
-        tripSections.forEach { it.trip = this }
+        tripSections.forEachIndexed() { index, tS ->
+            tS.trip = this
+            tS.indexInTrip = index
+        }
     }
 
     val firstStop = if (tripSections.isNotEmpty()) tripSections[0].fromStop else null
@@ -113,12 +116,13 @@ enum class TripType(val id: Int, val typeName: String) {
  */
 class TripSection(fromStop: Stop,
                   toStop: Stop,
-                  @CSVColumn("dep", 3) val dep: Int,
-                  @CSVColumn("arr", 4) val arr: Int,
-                  @CSVColumn("boarding_allowed", 5) val boardingAllowed: Boolean = true,
-                  @CSVColumn("alighting_allowed", 6) val alightingAllowed: Boolean = true)
+                  @CSVColumn("dep", 5) val dep: Int,
+                  @CSVColumn("arr", 6) val arr: Int,
+                  @CSVColumn("boarding_allowed", 7) val boardingAllowed: Boolean = true,
+                  @CSVColumn("alighting_allowed", 8) val alightingAllowed: Boolean = true)
     : Section(fromStop, toStop) {
 
+    @CSVColumn("trip_id", 1)
     var trip: Trip? = null
         set(trip) {
             when {
@@ -129,8 +133,14 @@ class TripSection(fromStop: Stop,
             }
         }
 
-    // TODO("put this into csv as well")
-    var indexInTrip = this.trip?.tripSections?.indexOf(this) // TODO("test this")
+    @CSVColumn("index", 2)
+    var indexInTrip: Int? = null
+        set(indexInTrip) {
+            when {
+                field != null -> throw IllegalAccessException("Field can be initialized only once.")
+                else -> field = indexInTrip
+            }
+        }
 
     override fun toString(): String {
         return "TripSection(" +
