@@ -205,7 +205,6 @@ class TripConnector(val fromTripSection: TripSection,
         IllegalStateException("Cannot define a TripConnector to a TripSection on which boarding is not allowed ($toTripSection).")
     }
 
-    // TODO("test this")
     @CSVColumn("from_trip_id", 1)
     val fromTrip = fromTripSection.trip
     @CSVColumn("from_trip_section_index", 2)
