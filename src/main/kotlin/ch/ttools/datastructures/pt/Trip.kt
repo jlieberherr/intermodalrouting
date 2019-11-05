@@ -1,7 +1,9 @@
 package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
+import ch.ttools.utils.getCSVParser
 import mu.KotlinLogging
+import kotlin.reflect.full.findAnnotation
 
 private val log = KotlinLogging.logger {}
 
@@ -121,6 +123,37 @@ class TripSection(fromStop: Stop,
                   @CSVColumn("boarding_allowed", 7) val boardingAllowed: Boolean = true,
                   @CSVColumn("alighting_allowed", 8) val alightingAllowed: Boolean = true)
     : Section(fromStop, toStop) {
+
+    companion object {
+
+        fun createFromCSVFile(pathToFolder: String, fileName: String, stopPerid: Map<String, Stop>): Map<String, List<TripSection>> {
+            val colNameTripId = TripSection::trip.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameFromStopId = TripSection::fromStop.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameToStopId = TripSection::toStop.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameDep = TripSection::dep.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameArr = TripSection::arr.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameBoardingAllowed = TripSection::boardingAllowed.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameAlightingAllowed = TripSection::alightingAllowed.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+
+            return getCSVParser(pathToFolder, fileName).map { rec ->
+                rec[colNameTripId] to
+                        TripSection(
+                                stopPerid[rec[colNameFromStopId]]
+                                        ?: error("no Stop defined with id ${rec[colNameFromStopId]}"),
+                                stopPerid[rec[colNameToStopId]]
+                                        ?: error("no Stop defined with id ${rec[colNameToStopId]}"),
+                                rec[colNameDep].toInt(),
+                                rec[colNameArr].toInt(),
+                                rec[colNameBoardingAllowed]!!.toBoolean(),
+                                rec[colNameAlightingAllowed]!!.toBoolean()
+                        )
+            }.groupBy({ it.first }, { it.second })
+        }
+    }
 
     @CSVColumn("trip_id", 1)
     var trip: Trip? = null

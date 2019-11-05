@@ -1,5 +1,9 @@
 package ch.ttools.utils
 
+import org.apache.commons.csv.CSVFormat
+import org.apache.commons.csv.CSVParser
+import java.nio.file.Files
+import java.nio.file.Paths
 import java.time.LocalDate
 import java.util.*
 
@@ -69,4 +73,9 @@ object LogEntryManager {
         val timeElapsed = System.currentTimeMillis() - lastLogEntry.startTime
         return "End ${lastLogEntry.msg}. Time elapsed: ${millisToHHMMSS(timeElapsed)}"
     }
+}
+
+fun getCSVParser(pathToFolder: String, fileName: String): CSVParser {
+    val reader = Files.newBufferedReader(Paths.get(pathToFolder, "$fileName.csv"))
+    return CSVParser(reader, CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER).withFirstRecordAsHeader())
 }

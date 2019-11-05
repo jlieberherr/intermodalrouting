@@ -1,6 +1,8 @@
 package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
+import ch.ttools.utils.getCSVParser
+import kotlin.reflect.full.findAnnotation
 
 
 /**
@@ -16,6 +18,18 @@ class Stop(@CSVColumn("id", 1) val id: String,
 
     companion object {
         const val DEFAULT_STOP_COORDINATE_EASTING_NORTHING = 0.0
+
+        fun createFromCSVFile(pathToFolder: String, fileName: String): Map<String, Stop> {
+            val colNameId = Stop::id.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameCode = Stop::code.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameName = Stop::name.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameEasting = Stop::easting.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameNorthing = Stop::northing.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            return getCSVParser(pathToFolder, fileName).map { rec ->
+                val id = rec[colNameId]
+                id to Stop(id, rec[colNameCode], rec[colNameName], rec[colNameEasting].toDouble(), rec[colNameNorthing].toDouble())
+            }.toMap()
+        }
     }
 
     override fun equals(other: Any?): Boolean {
