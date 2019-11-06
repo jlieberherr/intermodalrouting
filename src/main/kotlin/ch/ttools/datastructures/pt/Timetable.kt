@@ -287,7 +287,7 @@ fun timetableFromCsv(pathToFolder: String): Timetable? {
                     fileName,
                     builder.tripPerId ?: error("Trips must be read before TripConnectors"),
                     builder.operatingDayPeriodPerId ?: error("OperatingDayPeriods must be read before TripConnectors"))
-            else -> error("not implemented yet")
+            else -> error("no implementation for csv-reading of ${type?.qualifiedName} / $fileName")
         }
 
     }
