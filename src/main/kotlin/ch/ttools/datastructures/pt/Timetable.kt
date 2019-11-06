@@ -123,17 +123,19 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
         var footpaths: List<Footpath>? = null
         var operatorPerId: Map<String, Operator>? = null
         var operatingDayPeriodPerId: Map<Int, OperatingDayPeriod>? = null
-        var tripSectionSectionsPerTripId: Map<String, List<TripSection>>? = null
-        fun build(): Timetable? {
-            // TODO("clean up")
-            println("sofar:")
-            println(metaData)
-            println(stopPerId?.size)
-            println(footpaths?.size)
-            println(operatorPerId?.size)
-            println(operatingDayPeriodPerId?.size)
-            println(tripSectionSectionsPerTripId?.size)
-            return null
+        var tripSectionsPerTripId: Map<String, List<TripSection>>? = null
+        var tripPerId: Map<String, Trip>? = null
+        var tripConnectors: List<TripConnector>? = null
+        fun build(): Timetable {
+            return Timetable(
+                    metaData ?: error("metaData must be specified"),
+                    tripPerId ?: mapOf(),
+                    stopPerId ?: mapOf(),
+                    footpaths ?: listOf(),
+                    operatorPerId ?: mapOf(),
+                    operatingDayPeriodPerId ?: mapOf(),
+                    tripConnectors ?: listOf()
+            )
         }
     }
 
@@ -259,8 +261,6 @@ fun timetableFromCsv(pathToFolder: String): Timetable? {
     val builder = Timetable.Builder()
 
     Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.sortedBy { ttProp ->
-        println(ttProp)
-        println(ttProp.findAnnotation<CSVFile>()?.orderIndex)
         ttProp.findAnnotation<CSVFile>()?.orderIndex
     }.forEach { ttProp ->
         val csvAnnotation = ttProp.findAnnotation<CSVFile>()
@@ -275,8 +275,13 @@ fun timetableFromCsv(pathToFolder: String): Timetable? {
                     ?: error("Stops must be read before Footpaths"))
             Operator::class.qualifiedName -> builder.operatorPerId = Operator.createFromCSVFile(pathToFolder, fileName)
             OperatingDayPeriod::class.qualifiedName -> builder.operatingDayPeriodPerId = OperatingDayPeriod.createFromCSVFile(pathToFolder, fileName)
-            TripSection::class.qualifiedName -> builder.tripSectionSectionsPerTripId = TripSection.createFromCSVFile(pathToFolder, fileName, builder.stopPerId
+            TripSection::class.qualifiedName -> builder.tripSectionsPerTripId = TripSection.createFromCSVFile(pathToFolder, fileName, builder.stopPerId
                     ?: error("Stops must be read before TripSections"))
+            Trip::class.qualifiedName -> builder.tripPerId = Trip.createFromCSVFile(pathToFolder, fileName,
+                    builder.tripSectionsPerTripId ?: error("TripSections must be read before Trips"),
+                    builder.operatorPerId ?: error("Operators must be read before Trips"),
+                    builder.operatingDayPeriodPerId ?: error("OperatingDayPeriods must be read before Trips")
+            )
             else -> println("something else: $fileName")
         }
 
@@ -287,6 +292,9 @@ fun timetableFromCsv(pathToFolder: String): Timetable? {
 fun main(args: Array<String>) {
     val pathGTFSIn = args[0]
     val pathCsvOut = args[1]
-    parseGTFS(pathGTFSIn).toTimetable().toCsv(pathCsvOut)
-    timetableFromCsv(pathCsvOut)
+    val ttFromGTFS = parseGTFS(pathGTFSIn).toTimetable()
+    println(ttFromGTFS)
+    ttFromGTFS.toCsv(pathCsvOut)
+    val ttFromCvs = timetableFromCsv(pathCsvOut)
+    println(ttFromCvs)
 }

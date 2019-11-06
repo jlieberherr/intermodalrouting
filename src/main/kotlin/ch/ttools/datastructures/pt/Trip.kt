@@ -22,6 +22,36 @@ class Trip(@CSVColumn("id", 1) val id: String,
            @CSVColumn("operator_id", 2) val operator: Operator = Operator.DEFAULT_OPERATOR,
            @CSVColumn("operating_day_period_id", 3) val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
            @CSVColumn("trip_type", 4) val tripType: TripType = TripType.UNDEFINED) {
+
+    companion object {
+
+        fun createFromCSVFile(pathToFolder: String, fileName: String,
+                              tripSectionsPerTripId: Map<String, List<TripSection>>,
+                              operatorPerId: Map<String, Operator>,
+                              operatingDayPeriodPerId: Map<Int, OperatingDayPeriod>): Map<String, Trip> {
+            val colNameTripId = Trip::id.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameOperator = Trip::operator.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameOperatingDayPeriod = Trip::operatingDays.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameTripType = Trip::tripType.findAnnotation<CSVColumn>()?.columnName ?: error("cannot be null")
+
+
+            return getCSVParser(pathToFolder, fileName).map { rec ->
+                val id = rec[colNameTripId]
+                id to
+                        Trip(
+                                id,
+                                tripSectionsPerTripId[id] ?: error("no TripSections for tripId $id"),
+                                operatorPerId[rec[colNameOperator]]
+                                        ?: error("no Operator for id ${rec[colNameOperator]}"),
+                                operatingDayPeriodPerId[rec[colNameOperatingDayPeriod].toInt()]
+                                        ?: error("no OperatingDayPeriod for id ${rec[colNameOperatingDayPeriod]}"),
+                                TripType.getById(rec[colNameTripType].toInt())
+                        )
+            }.toMap()
+        }
+    }
+
     init {
         tripSections.forEachIndexed { ind, tS ->
             if (tS.dep > tS.arr) throw IllegalStateException("dep (${tS.dep}) in " +
