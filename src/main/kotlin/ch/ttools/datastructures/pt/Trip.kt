@@ -255,6 +255,32 @@ class TripSection(fromStop: Stop,
 class TripConnector(val fromTripSection: TripSection,
                     val toTripSection: TripSection,
                     @CSVColumn("operating_day_period_id", 5) val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD) {
+
+    companion object {
+        fun createFromCSVFile(pathToFolder: String, fileName: String, tripPerId: Map<String, Trip>, operatingDayPeriodPerId: Map<Int, OperatingDayPeriod>): List<TripConnector> {
+            val colNameFromTrip = TripConnector::fromTrip.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameFromTripSectionIndex = TripConnector::fromTripSectionIndex.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameToTrip = TripConnector::toTrip.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameToTripSectionIndex = TripConnector::toTripSectionIndex.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameOperatindDayPeriod = TripConnector::operatingDays.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            return getCSVParser(pathToFolder, fileName).map { rec ->
+                TripConnector(
+                        (tripPerId[rec[colNameFromTrip]]
+                                ?: error("no Trip with id ${rec[colNameFromTrip]}")).tripSections[rec[colNameFromTripSectionIndex].toInt()],
+                        (tripPerId[rec[colNameToTrip]]
+                                ?: error("no Trip with id ${rec[colNameToTrip]}")).tripSections[rec[colNameToTripSectionIndex].toInt()],
+                        operatingDayPeriodPerId[rec[colNameOperatindDayPeriod].toInt()]
+                                ?: error("no OperatingDayPeriod with id ${rec[colNameOperatindDayPeriod]}")
+                )
+            }
+        }
+    }
+
     init {
         fromTripSection.trip ?: throw IllegalStateException("Trip in fromTripSection is null.")
         toTripSection.trip ?: throw IllegalStateException("Trip in fromTripSection is null.")

@@ -234,7 +234,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
     }
 
     fun toCsv(pathToFolder: String) {
-        log.info { LogEntryManager.startLogEntry("Start writing Timetable to CSV-files") }
+        log.info { LogEntryManager.startLogEntry("writing Timetable to CSV-files") }
         val dir = File(pathToFolder)
         if (!dir.exists()) dir.mkdir()
         Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
@@ -258,6 +258,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
 fun timetableFromCsv(pathToFolder: String): Timetable? {
     // TODO("test this")
 
+    log.info { LogEntryManager.startLogEntry("reading Timetable from CSV-files") }
     val builder = Timetable.Builder()
 
     Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.sortedBy { ttProp ->
@@ -282,11 +283,17 @@ fun timetableFromCsv(pathToFolder: String): Timetable? {
                     builder.operatorPerId ?: error("Operators must be read before Trips"),
                     builder.operatingDayPeriodPerId ?: error("OperatingDayPeriods must be read before Trips")
             )
-            else -> println("something else: $fileName")
+            TripConnector::class.qualifiedName -> builder.tripConnectors = TripConnector.createFromCSVFile(pathToFolder,
+                    fileName,
+                    builder.tripPerId ?: error("Trips must be read before TripConnectors"),
+                    builder.operatingDayPeriodPerId ?: error("OperatingDayPeriods must be read before TripConnectors"))
+            else -> error("not implemented yet")
         }
 
     }
-    return builder.build()
+    val tt = builder.build()
+    log.info { LogEntryManager.endLogEntry() }
+    return tt
 }
 
 fun main(args: Array<String>) {
