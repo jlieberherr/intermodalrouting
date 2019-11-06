@@ -125,6 +125,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
         var operatingDayPeriodPerId: Map<Int, OperatingDayPeriod>? = null
         var tripSectionSectionsPerTripId: Map<String, List<TripSection>>? = null
         fun build(): Timetable? {
+            // TODO("clean up")
             println("sofar:")
             println(metaData)
             println(stopPerId?.size)
@@ -253,6 +254,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
 }
 
 fun timetableFromCsv(pathToFolder: String): Timetable? {
+    // TODO("test this")
 
     val builder = Timetable.Builder()
 
