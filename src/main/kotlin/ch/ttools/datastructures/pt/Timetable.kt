@@ -121,12 +121,16 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
         var metaData: TimetableMetaData? = null
         var stopPerId: Map<String, Stop>? = null
         var footpaths: List<Footpath>? = null
+        var operatorPerId: Map<String, Operator>? = null
+        var operatingDayPeriodPerId: Map<Int, OperatingDayPeriod>? = null
         var tripSectionSectionsPerTripId: Map<String, List<TripSection>>? = null
         fun build(): Timetable? {
             println("sofar:")
             println(metaData)
             println(stopPerId?.size)
             println(footpaths?.size)
+            println(operatorPerId?.size)
+            println(operatingDayPeriodPerId?.size)
             println(tripSectionSectionsPerTripId?.size)
             return null
         }
@@ -266,9 +270,11 @@ fun timetableFromCsv(pathToFolder: String): Timetable? {
             }
             Stop::class.qualifiedName -> builder.stopPerId = Stop.createFromCSVFile(pathToFolder, fileName)
             Footpath::class.qualifiedName -> builder.footpaths = Footpath.createFromCSVFile(pathToFolder, fileName, builder.stopPerId
-                    ?: error("cannot be null"))
+                    ?: error("Stops must be read before Footpaths"))
+            Operator::class.qualifiedName -> builder.operatorPerId = Operator.createFromCSVFile(pathToFolder, fileName)
+            OperatingDayPeriod::class.qualifiedName -> builder.operatingDayPeriodPerId = OperatingDayPeriod.createFromCSVFile(pathToFolder, fileName)
             TripSection::class.qualifiedName -> builder.tripSectionSectionsPerTripId = TripSection.createFromCSVFile(pathToFolder, fileName, builder.stopPerId
-                    ?: error("cannot be null"))
+                    ?: error("Stops must be read before TripSections"))
             else -> println("something else: $fileName")
         }
 

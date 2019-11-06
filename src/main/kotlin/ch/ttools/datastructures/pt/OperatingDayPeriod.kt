@@ -1,7 +1,9 @@
 package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
+import ch.ttools.utils.getCSVParser
 import java.time.LocalDate
+import kotlin.reflect.full.findAnnotation
 
 /**
  * Defines the operating days of a operating day sequence within the timetable period.
@@ -10,6 +12,22 @@ class OperatingDayPeriod(@CSVColumn("id", 1) val id: Int, @CSVColumn("operation_
 
     companion object {
         val DEFAULT_OPERATING_DAY_PERIOD = OperatingDayPeriod(1, listOf(true))
+
+        fun createFromCSVFile(pathToFolder: String, fileName: String): Map<Int, OperatingDayPeriod> {
+            val colNameId = OperatingDayPeriod::id.findAnnotation<CSVColumn>()?.columnName ?: error("cannot be null")
+            val colNameOperatingDays = OperatingDayPeriod::operatingDays.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannot be null")
+            return getCSVParser(pathToFolder, fileName).map { rec ->
+                val id = rec[colNameId].toInt()
+                id to OperatingDayPeriod(id, rec[colNameOperatingDays].map {
+                    when (it) {
+                        '1' -> true
+                        '0' -> false
+                        else -> throw IllegalStateException("must be 1 or 0")
+                    }
+                })
+            }.toMap()
+        }
     }
 
     private fun isOperationDay(dayIndex: Int): Boolean = operatingDays[dayIndex]

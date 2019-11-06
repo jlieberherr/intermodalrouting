@@ -21,6 +21,7 @@ fun formatToString(el: Any?): String {
         is Trip -> el.id
         is TripType -> el.id.toString()
         is TimeZone -> el.id
+        is List<*> -> el.joinToString(separator = "") { if (it is Boolean) if (it) "1" else "0" else throw IllegalStateException("not implemented yet for type ${it!!::class.qualifiedName}") }
         else -> el.toString()
     }
 }
