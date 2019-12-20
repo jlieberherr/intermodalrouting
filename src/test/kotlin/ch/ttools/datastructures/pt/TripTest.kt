@@ -91,6 +91,17 @@ class TripTest {
     }
 
     @Test
+    fun testStops() {
+        val firstStop = Stop("1")
+        val secondStop = Stop("2")
+        val thirdStop = Stop("3")
+        val firstTripSection = TripSection(firstStop, secondStop, 120, 180)
+        val secondTripSection = TripSection(secondStop, thirdStop, 200, 220)
+        val trip = Trip("1", listOf(firstTripSection, secondTripSection))
+        assertEquals(listOf(firstStop, secondStop, thirdStop), trip.stops)
+    }
+
+    @Test
     fun testTripEquals2() {
         val firstStop = Stop("1")
         val secondStop = Stop("2")

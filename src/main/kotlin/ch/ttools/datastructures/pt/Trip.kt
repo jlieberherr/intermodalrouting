@@ -81,6 +81,8 @@ class Trip(@CSVColumn("id", 1) val id: String,
     val depFirstStop = if (tripSections.isNotEmpty()) tripSections[0].dep else null
     val arrLastStop = if (tripSections.isNotEmpty()) tripSections.last().arr else null
 
+    val stops = if (tripSections.isNotEmpty()) tripSections.map { it.fromStop } + tripSections.last().toStop else listOf()
+
     override fun toString(): String {
         return "Trip(id='$id', " +
                 "tripType=$tripType, " +
