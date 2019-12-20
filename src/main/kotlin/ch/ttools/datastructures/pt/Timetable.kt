@@ -55,7 +55,7 @@ class TimetableMetaData(@CSVColumn("start_date", 1) val startDate: LocalDate,
 }
 
 /**
- * Represents a public transit timetable.
+ * Represents a public transport timetable.
  */
 class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData: TimetableMetaData,
                 @CSVFile("trips", Trip::class, 7) val tripPerId: Map<String, Trip> = mapOf(),
@@ -233,6 +233,10 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
         }
     }
 
+    /**
+     * Writes the [Timetable] to CSV-files.
+     * @param pathToFolder Folder in which the CSV-files are written.
+     */
     fun toCsv(pathToFolder: String) {
         log.info { LogEntryManager.startLogEntry("writing Timetable to CSV-files") }
         val dir = File(pathToFolder)
@@ -255,7 +259,12 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
     }
 }
 
-fun timetableFromCsv(pathToFolder: String): Timetable? {
+/**
+ * Creates a [Timetable] from CSV-files.
+ * @param pathToFolder Folder from which the CSV-files are read.
+ * @return The corresponding [Timetable] instance.
+ */
+fun fromCsv(pathToFolder: String): Timetable? {
     // TODO("test this")
 
     log.info { LogEntryManager.startLogEntry("reading Timetable from CSV-files") }
@@ -302,6 +311,6 @@ fun main(args: Array<String>) {
     val ttFromGTFS = parseGTFS(pathGTFSIn).toTimetable()
     println(ttFromGTFS)
     ttFromGTFS.toCsv(pathCsvOut)
-    val ttFromCvs = timetableFromCsv(pathCsvOut)
+    val ttFromCvs = fromCsv(pathCsvOut)
     println(ttFromCvs)
 }

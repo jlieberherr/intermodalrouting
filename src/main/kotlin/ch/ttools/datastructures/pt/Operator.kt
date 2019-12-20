@@ -6,7 +6,7 @@ import java.util.*
 import kotlin.reflect.full.findAnnotation
 
 /**
- * Represents an operator.
+ * Represents an public transport operator.
  */
 class Operator(@CSVColumn("id", 1) val id: String,
                @CSVColumn("name", 2) val name: String = "",

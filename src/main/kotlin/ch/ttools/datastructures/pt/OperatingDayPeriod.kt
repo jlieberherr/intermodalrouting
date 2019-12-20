@@ -6,7 +6,7 @@ import java.time.LocalDate
 import kotlin.reflect.full.findAnnotation
 
 /**
- * Defines the operating days of a operating day sequence within the timetable period.
+ * Defines the operating days of an operating day sequence within the timetable period.
  */
 class OperatingDayPeriod(@CSVColumn("id", 1) val id: Int, @CSVColumn("operation_days", 2) val operatingDays: List<Boolean>) {
 
