@@ -12,9 +12,12 @@ class StopTest {
         val stop2 = Stop("2", "code2", "name2")
         val stop3 = Stop("1", "code3", "name3")
         val stop4 = Stop("1", "code3", "name3", 3.2, 5.4)
+        val stop5 = Stop("1", "code3", "name3", 3.2, 5.4)
 
-        assertEquals(stop1, stop3)
+        assertNotEquals(stop1, stop3)
         assertNotEquals(stop1, stop2)
+        assertNotEquals(stop3, stop4)
+        assertEquals(stop4, stop5)
 
         assertEquals("", stop1.code)
         assertEquals("code2", stop2.code)

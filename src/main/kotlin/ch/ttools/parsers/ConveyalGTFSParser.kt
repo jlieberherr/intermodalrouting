@@ -17,8 +17,10 @@ fun main(args: Array<String>) {
 }
 
 fun parseGTFS(path: String): GTFSFeed {
+    log.info { LogEntryManager.startLogEntry("reading GTFS-feed from $path") }
     val feed = GTFSFeed()
     feed.loadFromFile(ZipFile(path))
+    log.info { LogEntryManager.endLogEntry() }
     return feed
 }
 
