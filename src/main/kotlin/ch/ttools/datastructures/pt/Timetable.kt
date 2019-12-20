@@ -3,6 +3,7 @@ package ch.ttools.datastructures.pt
 import ch.ttools.parsers.*
 import ch.ttools.utils.CSV_DELIMITER
 import ch.ttools.utils.LogEntryManager
+import ch.ttools.utils.getCSVParser
 import mu.KotlinLogging
 import org.apache.commons.csv.CSVFormat
 import org.apache.commons.csv.CSVPrinter
@@ -21,8 +22,23 @@ private val log = KotlinLogging.logger {}
 /**
  * Container for meta-data of a [Timetable].
  */
+
 class TimetableMetaData(@CSVColumn("start_date", 1) val startDate: LocalDate,
                         @CSVColumn("end_date", 2) val endDate: LocalDate) {
+
+    companion object {
+        fun createFromCSVFile(pathToFolder: String, fileName: String): TimetableMetaData {
+            val parser = getCSVParser(pathToFolder, fileName)
+            val records = parser.records
+            if (records.size != 1) throw IllegalStateException("csv for ${TimetableMetaData::class.simpleName} has ${records.size} lines, but must have exactly one line.")
+            val theRecord = records[0]
+            val colNameStartDate = TimetableMetaData::startDate.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameEndDate = TimetableMetaData::endDate.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            return TimetableMetaData(LocalDate.parse(theRecord[colNameStartDate]), LocalDate.parse(theRecord[colNameEndDate]))
+        }
+    }
 
     fun getNbDays(): Int {
         return getDayIndex(endDate) + 1
@@ -36,18 +52,36 @@ class TimetableMetaData(@CSVColumn("start_date", 1) val startDate: LocalDate,
     override fun toString(): String {
         return "TimetableMetaData(startDate=$startDate, endDate=$endDate)"
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as TimetableMetaData
+
+        if (startDate != other.startDate) return false
+        if (endDate != other.endDate) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = startDate.hashCode()
+        result = 31 * result + endDate.hashCode()
+        return result
+    }
 }
 
 /**
- * Represents a public transit timetable.
+ * Represents a public transport timetable.
  */
-class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: TimetableMetaData,
-                @CSVFile("trips", Trip::class) val tripPerId: Map<String, Trip> = mapOf(),
-                @CSVFile("stops", Stop::class) val stopPerId: Map<String, Stop> = mapOf(),
-                @CSVFile("footpaths", Footpath::class) val footpaths: List<Footpath> = listOf(),
-                @CSVFile("operators", Operator::class) val operatorPerId: Map<String, Operator> = mapOf(),
-                @CSVFile("operating_day_periods", OperatingDayPeriod::class) val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
-                @CSVFile("trip_connectors", TripConnector::class) val tripConnectors: List<TripConnector> = listOf()) {
+class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData: TimetableMetaData,
+                @CSVFile("trips", Trip::class, 7) val tripPerId: Map<String, Trip> = mapOf(),
+                @CSVFile("stops", Stop::class, 2) val stopPerId: Map<String, Stop> = mapOf(),
+                @CSVFile("footpaths", Footpath::class, 3) val footpaths: List<Footpath> = listOf(),
+                @CSVFile("operators", Operator::class, 4) val operatorPerId: Map<String, Operator> = mapOf(),
+                @CSVFile("operating_day_periods", OperatingDayPeriod::class, 5) val operatingDayPeriodPerId: Map<Int, OperatingDayPeriod> = mapOf(),
+                @CSVFile("trip_connectors", TripConnector::class, 8) val tripConnectors: List<TripConnector> = listOf()) {
     init {
         log.info { LogEntryManager.startLogEntry("validating Timetable") }
         fun <T> checkContained(setToBeContained: Set<T>, setToContain: Set<T>,
@@ -101,6 +135,28 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
         log.info { LogEntryManager.endLogEntry() }
     }
 
+    class Builder {
+        var metaData: TimetableMetaData? = null
+        var stopPerId: Map<String, Stop>? = null
+        var footpaths: List<Footpath>? = null
+        var operatorPerId: Map<String, Operator>? = null
+        var operatingDayPeriodPerId: Map<Int, OperatingDayPeriod>? = null
+        var tripSectionsPerTripId: Map<String, List<TripSection>>? = null
+        var tripPerId: Map<String, Trip>? = null
+        var tripConnectors: List<TripConnector>? = null
+        fun build(): Timetable {
+            return Timetable(
+                    metaData ?: error("metaData must be specified"),
+                    tripPerId ?: mapOf(),
+                    stopPerId ?: mapOf(),
+                    footpaths ?: listOf(),
+                    operatorPerId ?: mapOf(),
+                    operatingDayPeriodPerId ?: mapOf(),
+                    tripConnectors ?: listOf()
+            )
+        }
+    }
+
     fun getNbDays(): Int {
         return metaData.getNbDays()
     }
@@ -109,7 +165,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
         return metaData.getDayIndex(date)
     }
 
-    @CSVFile("trip_sections", TripSection::class)
+    @CSVFile("trip_sections", TripSection::class, 6)
     val allTripSections = tripPerId.values.flatMap { it.tripSections }
 
     override fun toString(): String {
@@ -177,16 +233,14 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
     }
 
     private fun writeElementsToCsv(type: KClass<out Any>, elements: Collection<*>, fullFilePath: Path) {
-        val elProps = type.memberProperties.filter { elProp ->
+        val mProps = type.memberProperties
+        // test uniqueness
+        val orderIndices = mProps.filter { elProp ->
             elProp.findAnnotation<CSVColumn>() != null
-        }
-        val orderIndices = elProps.map { elProp -> elProp.findAnnotation<CSVColumn>()?.orderIndex }
+        }.map { elProp -> elProp.findAnnotation<CSVColumn>()?.orderIndex }
         if (orderIndices.size != orderIndices.toSet().size) throw IllegalStateException("orderIndex in $type is not unique: $orderIndices.")
-        val headers = elProps.sortedBy { elProp ->
-            elProp.findAnnotation<CSVColumn>()?.orderIndex
-        }.map { elProp ->
-            elProp.findAnnotation<CSVColumn>()?.columnName
-        }.toTypedArray()
+
+        val headers = getSortedHeaders(mProps)
         CSVPrinter(FileWriter(fullFilePath.toString()), CSVFormat.DEFAULT.withDelimiter(CSV_DELIMITER).withHeader(*headers)).use { csvWriter ->
             elements.forEach { el ->
                 val csvRow = el?.javaClass?.kotlin?.memberProperties?.filter { elProp ->
@@ -197,8 +251,12 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
         }
     }
 
+    /**
+     * Writes the [Timetable] to CSV-files.
+     * @param pathToFolder Folder in which the CSV-files are written.
+     */
     fun toCsv(pathToFolder: String) {
-        log.info { LogEntryManager.startLogEntry("Start writing Timetable to CSV-files") }
+        log.info { LogEntryManager.startLogEntry("writing Timetable to CSV-files") }
         val dir = File(pathToFolder)
         if (!dir.exists()) dir.mkdir()
         Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.forEach { ttProp ->
@@ -217,10 +275,87 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class) val metaData: Ti
         }
         log.info { LogEntryManager.endLogEntry() }
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as Timetable
+
+        if (metaData != other.metaData) return false
+        if (tripPerId != other.tripPerId) return false
+        if (stopPerId != other.stopPerId) return false
+        if (setOf(footpaths) != setOf(other.footpaths)) return false
+        if (operatorPerId != other.operatorPerId) return false
+        if (operatingDayPeriodPerId != other.operatingDayPeriodPerId) return false
+        if (setOf(tripConnectors) != setOf(other.tripConnectors)) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = metaData.hashCode()
+        result = 31 * result + tripPerId.hashCode()
+        result = 31 * result + stopPerId.hashCode()
+        result = 31 * result + setOf(footpaths).hashCode()
+        result = 31 * result + operatorPerId.hashCode()
+        result = 31 * result + operatingDayPeriodPerId.hashCode()
+        result = 31 * result + setOf(tripConnectors).hashCode()
+        return result
+    }
+}
+
+/**
+ * Creates a [Timetable] from CSV-files.
+ * @param pathToFolder Folder from which the CSV-files are read.
+ * @return The corresponding [Timetable] instance.
+ */
+fun fromCsv(pathToFolder: String): Timetable? {
+
+    log.info { LogEntryManager.startLogEntry("reading Timetable from CSV-files") }
+    val builder = Timetable.Builder()
+
+    Timetable::class.memberProperties.filter { ttProp -> ttProp.findAnnotation<CSVFile>() != null }.sortedBy { ttProp ->
+        ttProp.findAnnotation<CSVFile>()?.orderIndex
+    }.forEach { ttProp ->
+        val csvAnnotation = ttProp.findAnnotation<CSVFile>()
+        val type = csvAnnotation?.type
+        val fileName = csvAnnotation?.fileName ?: error("name cannot be null")
+        when (type?.qualifiedName) {
+            TimetableMetaData::class.qualifiedName -> {
+                builder.metaData = TimetableMetaData.createFromCSVFile(pathToFolder, fileName)
+            }
+            Stop::class.qualifiedName -> builder.stopPerId = Stop.createFromCSVFile(pathToFolder, fileName)
+            Footpath::class.qualifiedName -> builder.footpaths = Footpath.createFromCSVFile(pathToFolder, fileName, builder.stopPerId
+                    ?: error("Stops must be read before Footpaths"))
+            Operator::class.qualifiedName -> builder.operatorPerId = Operator.createFromCSVFile(pathToFolder, fileName)
+            OperatingDayPeriod::class.qualifiedName -> builder.operatingDayPeriodPerId = OperatingDayPeriod.createFromCSVFile(pathToFolder, fileName)
+            TripSection::class.qualifiedName -> builder.tripSectionsPerTripId = TripSection.createFromCSVFile(pathToFolder, fileName, builder.stopPerId
+                    ?: error("Stops must be read before TripSections"))
+            Trip::class.qualifiedName -> builder.tripPerId = Trip.createFromCSVFile(pathToFolder, fileName,
+                    builder.tripSectionsPerTripId ?: error("TripSections must be read before Trips"),
+                    builder.operatorPerId ?: error("Operators must be read before Trips"),
+                    builder.operatingDayPeriodPerId ?: error("OperatingDayPeriods must be read before Trips")
+            )
+            TripConnector::class.qualifiedName -> builder.tripConnectors = TripConnector.createFromCSVFile(pathToFolder,
+                    fileName,
+                    builder.tripPerId ?: error("Trips must be read before TripConnectors"),
+                    builder.operatingDayPeriodPerId ?: error("OperatingDayPeriods must be read before TripConnectors"))
+            else -> error("no implementation for csv-reading of ${type?.qualifiedName} / $fileName")
+        }
+
+    }
+    val tt = builder.build()
+    log.info { LogEntryManager.endLogEntry() }
+    return tt
 }
 
 fun main(args: Array<String>) {
     val pathGTFSIn = args[0]
     val pathCsvOut = args[1]
-    parseGTFS(pathGTFSIn).toTimetable().toCsv(pathCsvOut)
+    val ttFromGTFS = parseGTFS(pathGTFSIn).toTimetable()
+    println(ttFromGTFS)
+    ttFromGTFS.toCsv(pathCsvOut)
+    val ttFromCvs = fromCsv(pathCsvOut)
+    println(ttFromCvs)
 }

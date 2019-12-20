@@ -1,12 +1,14 @@
 package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
+import ch.ttools.utils.getCSVParser
 import mu.KotlinLogging
+import kotlin.reflect.full.findAnnotation
 
 private val log = KotlinLogging.logger {}
 
 /**
- * Represents a public transit trip (i.e. a vehicle running over a sequence of [TripSection]s).
+ * Represents a public transport trip (i.e. a vehicle running over a sequence of [TripSection]s).
  *
  * For the sake of consistency:
  * - The to-[Stop] of a [TripSection] must equal the from-[Stop] of the next [TripSection].
@@ -20,6 +22,36 @@ class Trip(@CSVColumn("id", 1) val id: String,
            @CSVColumn("operator_id", 2) val operator: Operator = Operator.DEFAULT_OPERATOR,
            @CSVColumn("operating_day_period_id", 3) val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD,
            @CSVColumn("trip_type", 4) val tripType: TripType = TripType.UNDEFINED) {
+
+    companion object {
+
+        fun createFromCSVFile(pathToFolder: String, fileName: String,
+                              tripSectionsPerTripId: Map<String, List<TripSection>>,
+                              operatorPerId: Map<String, Operator>,
+                              operatingDayPeriodPerId: Map<Int, OperatingDayPeriod>): Map<String, Trip> {
+            val colNameTripId = Trip::id.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameOperator = Trip::operator.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameOperatingDayPeriod = Trip::operatingDays.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameTripType = Trip::tripType.findAnnotation<CSVColumn>()?.columnName ?: error("cannot be null")
+
+
+            return getCSVParser(pathToFolder, fileName).map { rec ->
+                val id = rec[colNameTripId]
+                id to
+                        Trip(
+                                id,
+                                tripSectionsPerTripId[id] ?: error("no TripSections for tripId $id"),
+                                operatorPerId[rec[colNameOperator]]
+                                        ?: error("no Operator for id ${rec[colNameOperator]}"),
+                                operatingDayPeriodPerId[rec[colNameOperatingDayPeriod].toInt()]
+                                        ?: error("no OperatingDayPeriod for id ${rec[colNameOperatingDayPeriod]}"),
+                                TripType.getById(rec[colNameTripType].toInt())
+                        )
+            }.toMap()
+        }
+    }
+
     init {
         tripSections.forEachIndexed { ind, tS ->
             if (tS.dep > tS.arr) throw IllegalStateException("dep (${tS.dep}) in " +
@@ -122,6 +154,37 @@ class TripSection(fromStop: Stop,
                   @CSVColumn("alighting_allowed", 8) val alightingAllowed: Boolean = true)
     : Section(fromStop, toStop) {
 
+    companion object {
+
+        fun createFromCSVFile(pathToFolder: String, fileName: String, stopPerid: Map<String, Stop>): Map<String, List<TripSection>> {
+            val colNameTripId = TripSection::trip.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameFromStopId = TripSection::fromStop.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameToStopId = TripSection::toStop.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameDep = TripSection::dep.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameArr = TripSection::arr.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
+            val colNameBoardingAllowed = TripSection::boardingAllowed.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameAlightingAllowed = TripSection::alightingAllowed.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+
+            return getCSVParser(pathToFolder, fileName).map { rec ->
+                rec[colNameTripId] to
+                        TripSection(
+                                stopPerid[rec[colNameFromStopId]]
+                                        ?: error("no Stop defined with id ${rec[colNameFromStopId]}"),
+                                stopPerid[rec[colNameToStopId]]
+                                        ?: error("no Stop defined with id ${rec[colNameToStopId]}"),
+                                rec[colNameDep].toInt(),
+                                rec[colNameArr].toInt(),
+                                rec[colNameBoardingAllowed]!!.toBoolean(),
+                                rec[colNameAlightingAllowed]!!.toBoolean()
+                        )
+            }.groupBy({ it.first }, { it.second })
+        }
+    }
+
     @CSVColumn("trip_id", 1)
     var trip: Trip? = null
         set(trip) {
@@ -192,6 +255,32 @@ class TripSection(fromStop: Stop,
 class TripConnector(val fromTripSection: TripSection,
                     val toTripSection: TripSection,
                     @CSVColumn("operating_day_period_id", 5) val operatingDays: OperatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD) {
+
+    companion object {
+        fun createFromCSVFile(pathToFolder: String, fileName: String, tripPerId: Map<String, Trip>, operatingDayPeriodPerId: Map<Int, OperatingDayPeriod>): List<TripConnector> {
+            val colNameFromTrip = TripConnector::fromTrip.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameFromTripSectionIndex = TripConnector::fromTripSectionIndex.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameToTrip = TripConnector::toTrip.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameToTripSectionIndex = TripConnector::toTripSectionIndex.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            val colNameOperatindDayPeriod = TripConnector::operatingDays.findAnnotation<CSVColumn>()?.columnName
+                    ?: error("cannont be null")
+            return getCSVParser(pathToFolder, fileName).map { rec ->
+                TripConnector(
+                        (tripPerId[rec[colNameFromTrip]]
+                                ?: error("no Trip with id ${rec[colNameFromTrip]}")).tripSections[rec[colNameFromTripSectionIndex].toInt()],
+                        (tripPerId[rec[colNameToTrip]]
+                                ?: error("no Trip with id ${rec[colNameToTrip]}")).tripSections[rec[colNameToTripSectionIndex].toInt()],
+                        operatingDayPeriodPerId[rec[colNameOperatindDayPeriod].toInt()]
+                                ?: error("no OperatingDayPeriod with id ${rec[colNameOperatindDayPeriod]}")
+                )
+            }
+        }
+    }
+
     init {
         fromTripSection.trip ?: throw IllegalStateException("Trip in fromTripSection is null.")
         toTripSection.trip ?: throw IllegalStateException("Trip in fromTripSection is null.")
@@ -219,5 +308,35 @@ class TripConnector(val fromTripSection: TripSection,
         return "TripConnector(fromTripSection=$fromTripSection, toTripSection=$toTripSection, " +
                 "#OperatinDays=${operatingDays.nbOperatingDays()})"
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as TripConnector
+
+        if (fromTripSection != other.fromTripSection) return false
+        if (toTripSection != other.toTripSection) return false
+        if (operatingDays != other.operatingDays) return false
+        if (fromTrip != other.fromTrip) return false
+        if (fromTripSectionIndex != other.fromTripSectionIndex) return false
+        if (toTrip != other.toTrip) return false
+        if (toTripSectionIndex != other.toTripSectionIndex) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = fromTripSection.hashCode()
+        result = 31 * result + toTripSection.hashCode()
+        result = 31 * result + operatingDays.hashCode()
+        result = 31 * result + (fromTrip?.hashCode() ?: 0)
+        result = 31 * result + (fromTripSectionIndex ?: 0)
+        result = 31 * result + (toTrip?.hashCode() ?: 0)
+        result = 31 * result + (toTripSectionIndex ?: 0)
+        return result
+    }
+
+
 }
 
