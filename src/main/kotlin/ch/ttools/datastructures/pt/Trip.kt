@@ -8,7 +8,7 @@ import kotlin.reflect.full.findAnnotation
 private val log = KotlinLogging.logger {}
 
 /**
- * Represents a public transit trip (i.e. a vehicle running over a sequence of [TripSection]s).
+ * Represents a public transport trip (i.e. a vehicle running over a sequence of [TripSection]s).
  *
  * For the sake of consistency:
  * - The to-[Stop] of a [TripSection] must equal the from-[Stop] of the next [TripSection].
