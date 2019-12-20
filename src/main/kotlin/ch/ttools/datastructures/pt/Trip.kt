@@ -1,6 +1,7 @@
 package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
+import ch.ttools.routers.raptors.StopSequence
 import ch.ttools.utils.getCSVParser
 import mu.KotlinLogging
 import kotlin.reflect.full.findAnnotation
@@ -81,7 +82,35 @@ class Trip(@CSVColumn("id", 1) val id: String,
     val depFirstStop = if (tripSections.isNotEmpty()) tripSections[0].dep else null
     val arrLastStop = if (tripSections.isNotEmpty()) tripSections.last().arr else null
 
-    val stops = if (tripSections.isNotEmpty()) tripSections.map { it.fromStop } + tripSections.last().toStop else listOf()
+    val stopSequence = StopSequence(if (tripSections.isNotEmpty()) tripSections.map { it.fromStop } + tripSections.last().toStop else listOf())
+
+    fun canBePutToSameRoute(otherTrip: Trip): Boolean {
+        if (stopSequence != otherTrip.stopSequence) return false
+        val nbSections = tripSections.size
+
+        val depDiffs = tripSections.map { it.dep }.zip(otherTrip.tripSections.map { it.dep }).map { (f, s) -> s - f }
+        val nbDepOfSecondAfterDepOfFirst = depDiffs.filter { it > 0 }.size
+        val nbDepOfSecondBeforeDepOfFirst = depDiffs.filter { it < 0 }.size
+        val nbDepOfSecondEqualsDepOfFirst = depDiffs.filter { it == 0 }.size
+        if (
+                nbDepOfSecondAfterDepOfFirst != nbSections &&
+                nbDepOfSecondBeforeDepOfFirst != nbSections &&
+                nbDepOfSecondEqualsDepOfFirst != nbSections
+        ) return false
+
+        val arrDiffs = tripSections.map { it.arr }.zip(otherTrip.tripSections.map { it.arr }).map { (f, s) -> s - f }
+        val nbArrOfSecondAfterArrOfFirst = arrDiffs.filter { it > 0 }.size
+        val nbArrOfSecondBeforeArrOfFirst = arrDiffs.filter { it < 0 }.size
+        val nbArrOfSecondEqualsArrOfFirst = arrDiffs.filter { it == 0 }.size
+
+        if (
+                nbArrOfSecondAfterArrOfFirst != nbSections &&
+                nbArrOfSecondBeforeArrOfFirst != nbSections &&
+                nbArrOfSecondEqualsArrOfFirst != nbSections
+        ) return false
+
+        return true
+    }
 
     override fun toString(): String {
         return "Trip(id='$id', " +
