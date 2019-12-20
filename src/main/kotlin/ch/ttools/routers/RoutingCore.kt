@@ -1,4 +1,4 @@
-package ch.ttools.routers.raptor.basic
+package ch.ttools.routers
 
 import ch.ttools.datastructures.pt.Connection
 import ch.ttools.datastructures.pt.Stop
