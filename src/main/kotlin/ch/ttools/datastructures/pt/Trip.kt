@@ -308,5 +308,35 @@ class TripConnector(val fromTripSection: TripSection,
         return "TripConnector(fromTripSection=$fromTripSection, toTripSection=$toTripSection, " +
                 "#OperatinDays=${operatingDays.nbOperatingDays()})"
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as TripConnector
+
+        if (fromTripSection != other.fromTripSection) return false
+        if (toTripSection != other.toTripSection) return false
+        if (operatingDays != other.operatingDays) return false
+        if (fromTrip != other.fromTrip) return false
+        if (fromTripSectionIndex != other.fromTripSectionIndex) return false
+        if (toTrip != other.toTrip) return false
+        if (toTripSectionIndex != other.toTripSectionIndex) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = fromTripSection.hashCode()
+        result = 31 * result + toTripSection.hashCode()
+        result = 31 * result + operatingDays.hashCode()
+        result = 31 * result + (fromTrip?.hashCode() ?: 0)
+        result = 31 * result + (fromTripSectionIndex ?: 0)
+        result = 31 * result + (toTrip?.hashCode() ?: 0)
+        result = 31 * result + (toTripSectionIndex ?: 0)
+        return result
+    }
+
+
 }
 

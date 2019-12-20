@@ -52,6 +52,24 @@ class TimetableMetaData(@CSVColumn("start_date", 1) val startDate: LocalDate,
     override fun toString(): String {
         return "TimetableMetaData(startDate=$startDate, endDate=$endDate)"
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as TimetableMetaData
+
+        if (startDate != other.startDate) return false
+        if (endDate != other.endDate) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = startDate.hashCode()
+        result = 31 * result + endDate.hashCode()
+        return result
+    }
 }
 
 /**
@@ -257,6 +275,34 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
         }
         log.info { LogEntryManager.endLogEntry() }
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as Timetable
+
+        if (metaData != other.metaData) return false
+        if (tripPerId != other.tripPerId) return false
+        if (stopPerId != other.stopPerId) return false
+        if (setOf(footpaths) != setOf(other.footpaths)) return false
+        if (operatorPerId != other.operatorPerId) return false
+        if (operatingDayPeriodPerId != other.operatingDayPeriodPerId) return false
+        if (setOf(tripConnectors) != setOf(other.tripConnectors)) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = metaData.hashCode()
+        result = 31 * result + tripPerId.hashCode()
+        result = 31 * result + stopPerId.hashCode()
+        result = 31 * result + setOf(footpaths).hashCode()
+        result = 31 * result + operatorPerId.hashCode()
+        result = 31 * result + operatingDayPeriodPerId.hashCode()
+        result = 31 * result + setOf(tripConnectors).hashCode()
+        return result
+    }
 }
 
 /**
@@ -265,7 +311,6 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
  * @return The corresponding [Timetable] instance.
  */
 fun fromCsv(pathToFolder: String): Timetable? {
-    // TODO("test this")
 
     log.info { LogEntryManager.startLogEntry("reading Timetable from CSV-files") }
     val builder = Timetable.Builder()

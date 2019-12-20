@@ -18,7 +18,7 @@ class Footpath(fromStop: Stop, toStop: Stop, @CSVColumn("walk_time", 5) val walk
             return getCSVParser(pathToFolder, fileName).map { rec ->
                 val fromStop = stopPerId[rec[colNameFromStopId]]
                         ?: error("no Stop defined with id ${rec[colNameFromStopId]}")
-                val toStop = stopPerId[rec[colNameFromStopId]]
+                val toStop = stopPerId[rec[colNameToStopId]]
                         ?: error("no Stop defined with id ${rec[colNameToStopId]}")
                 Footpath(fromStop, toStop, rec[colNameWalkTime].toInt())
             }
@@ -27,4 +27,26 @@ class Footpath(fromStop: Stop, toStop: Stop, @CSVColumn("walk_time", 5) val walk
     override fun toString(): String {
         return "Footpath(fromStop=$fromStop, toStop=$toStop, walkTime=$walkTime)"
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as Footpath
+
+        if (fromStop != other.fromStop) return false
+        if (toStop != other.toStop) return false
+        if (walkTime != other.walkTime) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = walkTime
+        result = 31 * result + fromStop.hashCode()
+        result = 31 * result + toStop.hashCode()
+        return result
+    }
+
+
 }

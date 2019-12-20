@@ -32,6 +32,8 @@ class Operator(@CSVColumn("id", 1) val id: String,
         other as Operator
 
         if (id != other.id) return false
+        if (name != other.name) return false
+        if (timeZone != other.timeZone) return false
 
         return true
     }

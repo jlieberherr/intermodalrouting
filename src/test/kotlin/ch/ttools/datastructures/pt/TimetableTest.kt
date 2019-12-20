@@ -8,6 +8,7 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 
 class TimetableTest {
     @Test
@@ -206,8 +207,88 @@ class TimetableTest {
     }
 
     @Test
-    fun testToCsv() {
+    fun testEqualsTrivial() {
         val tt = parseGTFS(PATH_SAMPLE_GTFS_FEED_SMALL_CH).toTimetable()
-        tt.toCsv(PATH_OUTPUT)
+        assertEquals(tt, tt)
+    }
+
+    @Test
+    fun testEqualsIfSame() {
+        val tt1 = parseGTFS(PATH_SAMPLE_GTFS_FEED_SMALL_CH).toTimetable()
+        val tt2 = parseGTFS(PATH_SAMPLE_GTFS_FEED_SMALL_CH).toTimetable()
+        assertEquals(tt1, tt2)
+    }
+
+    @Test
+    fun testNotEqualSimpel() {
+        val startDate1 = LocalDate.of(2019, 12, 9)
+        val endDate1 = LocalDate.of(2019, 12, 14)
+        val metaData1 = TimetableMetaData(startDate1, endDate1)
+        val tt1 = Timetable(metaData1)
+
+        val startDate2 = LocalDate.of(2019, 12, 10)
+        val endDate2 = LocalDate.of(2019, 12, 14)
+        val metaData2 = TimetableMetaData(startDate2, endDate2)
+        val tt2 = Timetable(metaData2)
+        assertNotEquals(tt1, tt2)
+    }
+
+    @Test
+    fun testNotEqualOperator() {
+        val startDate1 = LocalDate.of(2019, 12, 9)
+        val endDate1 = LocalDate.of(2019, 12, 14)
+        val metaData1 = TimetableMetaData(startDate1, endDate1)
+        val operator1 = Operator("1")
+        val tt1 = Timetable(metaData1, operatorPerId = mapOf(operator1.id to operator1))
+
+        val startDate2 = LocalDate.of(2019, 12, 9)
+        val endDate2 = LocalDate.of(2019, 12, 14)
+        val metaData2 = TimetableMetaData(startDate2, endDate2)
+        val operator2 = Operator("2")
+        val tt2 = Timetable(metaData2, operatorPerId = mapOf(operator2.id to operator2))
+        assertNotEquals(tt1, tt2)
+    }
+
+    @Test
+    fun testNotEqualTrip() {
+        val stop1 = Stop("1")
+        val stop2 = Stop("2")
+        val stopsPerId = mapOf(stop1.id to stop1, stop2.id to stop2)
+
+        val operator = Operator.DEFAULT_OPERATOR
+        val operatingDayPeriod = OperatingDayPeriod.DEFAULT_OPERATING_DAY_PERIOD
+
+        val startDate = LocalDate.of(2019, 12, 9)
+        val endDate = LocalDate.of(2019, 12, 9)
+        val metaData = TimetableMetaData(startDate, endDate)
+
+
+        val aTrip1 = Trip("t1", listOf(TripSection(stop1, stop2, 10, 20)))
+        val tt1 = Timetable(
+                metaData,
+                stopPerId = stopsPerId,
+                tripPerId = mapOf(aTrip1.id to aTrip1),
+                operatorPerId = mapOf(operator.id to operator),
+                operatingDayPeriodPerId = mapOf(operatingDayPeriod.id to operatingDayPeriod)
+        )
+
+        val aTrip2 = Trip("t1", listOf(TripSection(stop1, stop2, 10, 21)))
+        val tt2 = Timetable(
+                metaData,
+                stopPerId = stopsPerId,
+                tripPerId = mapOf(aTrip2.id to aTrip2),
+                operatorPerId = mapOf(operator.id to operator),
+                operatingDayPeriodPerId = mapOf(operatingDayPeriod.id to operatingDayPeriod)
+        )
+        assertNotEquals(tt1, tt2)
+    }
+
+
+    @Test
+    fun testToFromCsv() {
+        val ttIn = parseGTFS(PATH_SAMPLE_GTFS_FEED_SMALL_CH).toTimetable()
+        ttIn.toCsv(PATH_OUTPUT)
+        val ttAfter = fromCsv(PATH_OUTPUT)
+        assertEquals(ttIn, ttAfter)
     }
 }
