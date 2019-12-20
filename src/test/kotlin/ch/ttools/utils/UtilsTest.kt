@@ -54,17 +54,14 @@ class UtilsTest {
 
     @Test
     fun testLocalDateRange() {
-        val dates = mutableListOf<LocalDate>()
-        for (aDate in LocalDate.of(2019, 9, 28)..LocalDate.of(2019, 10, 2)) {
-            dates.add(aDate)
-        }
+        val dates = (LocalDate.of(2019, 9, 28)..LocalDate.of(2019, 10, 2)).toList()
         assertEquals(listOf(
                 LocalDate.of(2019, 9, 28),
                 LocalDate.of(2019, 9, 29),
                 LocalDate.of(2019, 9, 30),
                 LocalDate.of(2019, 10, 1),
                 LocalDate.of(2019, 10, 2)
-        ), dates.toList())
+        ), dates)
     }
 
     @Test

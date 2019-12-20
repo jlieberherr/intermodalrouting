@@ -30,6 +30,40 @@ class OperatingDayPeriodTest {
     }
 
     @Test
+    fun testHasOperatingDayInPeriod() {
+        val startDate = LocalDate.of(2019, 8, 28)
+        val endDate = LocalDate.of(2019, 9, 1)
+        val tt = Timetable(TimetableMetaData(startDate, endDate))
+        val operationDays = OperatingDayPeriod(1, listOf(true, false, false, true, false))
+        val fromDate = LocalDate.of(2019, 8, 29)
+        val toDate = LocalDate.of(2019, 8, 31)
+        assertTrue { operationDays.hasOperatingDayInPeriod(fromDate, toDate, tt) }
+    }
+
+    @Test
+    fun testHasOperatingDayInPeriodFails() {
+        val startDate = LocalDate.of(2019, 8, 28)
+        val endDate = LocalDate.of(2019, 9, 1)
+        val tt = Timetable(TimetableMetaData(startDate, endDate))
+        val operationDays = OperatingDayPeriod(1, listOf(true, false, false, false, false))
+        val fromDate = LocalDate.of(2019, 8, 29)
+        val toDate = LocalDate.of(2019, 8, 31)
+        assertFalse { operationDays.hasOperatingDayInPeriod(fromDate, toDate, tt) }
+    }
+
+    @Test
+    fun testCutOperatingDayPeriod() {
+        val startDate = LocalDate.of(2019, 8, 28)
+        val endDate = LocalDate.of(2019, 9, 1)
+        val tt = Timetable(TimetableMetaData(startDate, endDate))
+        val operationDays = OperatingDayPeriod(1, listOf(true, false, false, true, false))
+        val fromDate = LocalDate.of(2019, 8, 29)
+        val toDate = LocalDate.of(2019, 8, 31)
+        val newODP = operationDays.cutOperatingDayPeriod(fromDate, toDate, tt)
+        assertEquals(OperatingDayPeriod(1, listOf(false, false, true)), newODP)
+    }
+
+    @Test
     fun testGetConstOperatingDayPeriod() {
         assertTrue {
             listOf(true, true) == getConstOperatingDayPeriod(1, 2, true).operatingDays

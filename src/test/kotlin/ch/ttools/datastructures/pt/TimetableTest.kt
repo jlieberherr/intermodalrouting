@@ -1,6 +1,7 @@
 package ch.ttools.datastructures.pt
 
 import ch.ttools.PATH_OUTPUT
+import ch.ttools.PATH_SAMPLE_CSV_SMALL_CH
 import ch.ttools.PATH_SAMPLE_GTFS_FEED_SMALL_CH
 import ch.ttools.parsers.parseGTFS
 import ch.ttools.parsers.toTimetable
@@ -204,6 +205,36 @@ class TimetableTest {
         assertEquals(footpaths, ttComp.footpaths)
         assertEquals(operatorPerId, ttComp.operatorPerId)
         assertEquals(listOf(operatinDays1, operatingDays1Or2), ttComp.operatingDayPeriodPerId.values.toList())
+    }
+
+    @Test
+    fun testFilterToDatePeriodFromDateBefore() {
+        val startDate1 = LocalDate.of(2019, 12, 9)
+        val endDate1 = LocalDate.of(2019, 12, 14)
+        val metaData = TimetableMetaData(startDate1, endDate1)
+        val fromDate = LocalDate.of(2019, 12, 8)
+        val toDate = LocalDate.of(2019, 12, 15)
+        val tt = Timetable(metaData)
+        assertFailsWith<IllegalArgumentException> { tt.filterToDatePeriod(fromDate, toDate) }
+    }
+
+    @Test
+    fun testFilterToDatePeriod() {
+        val ttIn = fromCsv(PATH_SAMPLE_CSV_SMALL_CH)
+        val fromDate = LocalDate.of(2018, 12, 10)
+        val toDate = LocalDate.of(2018, 12, 17)
+        val ttFiltered = ttIn.filterToDatePeriod(fromDate, toDate)
+        assertEquals(fromDate, ttFiltered.metaData.startDate)
+        assertEquals(toDate, ttFiltered.metaData.endDate)
+        assertEquals(8, ttFiltered.getNbDays())
+        assertEquals(8, ttFiltered.operatingDayPeriodPerId.map { (_, oPD) -> oPD.operatingDays.size }.max())
+        assertEquals(8, ttFiltered.operatingDayPeriodPerId.map { (_, oPD) -> oPD.operatingDays.size }.min())
+        assertEquals(OperatingDayPeriod(5, listOf(true, true, true, true, false, false, true, true)), ttFiltered.operatingDayPeriodPerId[5])
+        assertEquals(32, ttFiltered.operatingDayPeriodPerId.size)
+        assertEquals(872, ttFiltered.tripPerId.size)
+        ttFiltered.tripPerId.forEach { (id, trip) ->
+            assertEquals((ttIn.tripPerId[id] ?: error("must not be null")).tripSections, trip.tripSections)
+        }
     }
 
     @Test

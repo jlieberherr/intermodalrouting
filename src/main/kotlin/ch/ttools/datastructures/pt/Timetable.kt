@@ -119,7 +119,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
                 Operator::class.simpleName, ::tripPerId.name, ::operatorPerId.name)
 
         val occurringTimeZones = operatorPerId.values.groupingBy { it.timeZone }.eachCount()
-        if (occurringTimeZones.size != 1) {
+        if (occurringTimeZones.size > 1) {
             log.warn { "Time zone not unique: $occurringTimeZones" }
         }
 
@@ -232,6 +232,38 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
         }
     }
 
+    fun filterToDatePeriod(fromDate: LocalDate, toDate: LocalDate): Timetable {
+        if (this.metaData.startDate > fromDate) throw IllegalArgumentException("fromDate ($fromDate) is not >= startDate (${this.metaData.startDate}) of Timetable")
+        if (this.metaData.endDate < toDate) throw IllegalArgumentException("toDate ($toDate) is not <= endDate (${this.metaData.endDate}) of Timetable")
+
+        val newOperatingDayPeriodsPerId = operatingDayPeriodPerId.filter { (_, oDP) ->
+            oDP.hasOperatingDayInPeriod(fromDate, toDate, this)
+        }.map { (id, oDP) ->
+            id to oDP.cutOperatingDayPeriod(fromDate, toDate, this)
+        }.toMap()
+
+        val newTripsPerid = tripPerId.filter { (_, aTrip) ->
+            aTrip.operatingDays.hasOperatingDayInPeriod(fromDate, toDate, this)
+        }.map { (id, trip) ->
+            id to Trip(
+                    id,
+                    trip.tripSections.map { TripSection(it.fromStop, it.toStop, it.dep, it.arr, it.boardingAllowed, it.alightingAllowed) },
+                    trip.operator,
+                    newOperatingDayPeriodsPerId[trip.operatingDays.id] ?: error("cannot be null"),
+                    trip.tripType)
+        }.toMap()
+
+        return Timetable(
+                TimetableMetaData(fromDate, toDate),
+                newTripsPerid,
+                stopPerId,
+                footpaths,
+                operatorPerId,
+                newOperatingDayPeriodsPerId,
+                tripConnectors
+        )
+    }
+
     private fun writeElementsToCsv(type: KClass<out Any>, elements: Collection<*>, fullFilePath: Path) {
         val mProps = type.memberProperties
         // test uniqueness
@@ -310,7 +342,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
  * @param pathToFolder Folder from which the CSV-files are read.
  * @return The corresponding [Timetable] instance.
  */
-fun fromCsv(pathToFolder: String): Timetable? {
+fun fromCsv(pathToFolder: String): Timetable {
 
     log.info { LogEntryManager.startLogEntry("reading Timetable from CSV-files") }
     val builder = Timetable.Builder()

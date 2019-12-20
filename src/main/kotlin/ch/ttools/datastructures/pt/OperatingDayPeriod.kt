@@ -2,6 +2,7 @@ package ch.ttools.datastructures.pt
 
 import ch.ttools.parsers.CSVColumn
 import ch.ttools.utils.getCSVParser
+import ch.ttools.utils.rangeTo
 import java.time.LocalDate
 import kotlin.reflect.full.findAnnotation
 
@@ -37,6 +38,14 @@ class OperatingDayPeriod(@CSVColumn("id", 1) val id: Int, @CSVColumn("operation_
     }
 
     fun nbOperatingDays() = operatingDays.count { it }
+
+    fun hasOperatingDayInPeriod(fromDate: LocalDate, toDate: LocalDate, timetable: Timetable): Boolean {
+        return (fromDate..toDate).any { isOperationDay(it, timetable) }
+    }
+
+    fun cutOperatingDayPeriod(fromDate: LocalDate, toDate: LocalDate, timetable: Timetable): OperatingDayPeriod {
+        return OperatingDayPeriod(id, operatingDays.subList(timetable.getDayIndex(fromDate), timetable.getDayIndex(toDate) + 1))
+    }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
