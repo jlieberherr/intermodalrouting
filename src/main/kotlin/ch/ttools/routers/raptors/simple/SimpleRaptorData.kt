@@ -16,7 +16,7 @@ class SimpleRaptorData(timetableInput: Timetable, date: LocalDate, nbDays: Int =
         val toDate = if (datePlusNbDays <= timetableInput.metaData.endDate) datePlusNbDays else timetableInput.metaData.endDate
         val timetable = timetableInput.filterToDatePeriod(date, toDate)
         timetable.tripPerId.values.groupBy { it.stopSequence }
-        // TODO("consider that two trips can only be in the same route if one does not overtake the other")
+        getRaptorRoutesPerStopSequence(timetable.tripPerId.values)
     }
 }
 
@@ -31,7 +31,7 @@ fun getRaptorRoutesPerStopSequence(trips: Collection<Trip>): Map<StopSequence, S
         for (trip in tripsInStopSequnce) {
             var isAdded = false
             for (existingRoute in partitionOfTrips) {
-                if (existingRoute.all { it.canBePutToSameRoute(trip) }) {
+                if (existingRoute.all { it.canBePutToSameRaptorRoute(trip) }) {
                     existingRoute.add(trip)
                     isAdded = true
                     break

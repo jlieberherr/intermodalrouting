@@ -15,8 +15,13 @@ data class RaptorRoute(val trips: Set<Trip>) {
                     throw IllegalStateException("stopSequences in $trips are not unique")
                 }
             }
+            for (i in 0 until lTrips.size - 1) {
+                for (j in 1 until lTrips.size) {
+                    if (!(lTrips[i].canBePutToSameRaptorRoute(lTrips[j])))
+                        throw IllegalStateException("Trip ${lTrips[i]} and ${lTrips[j]} cannot be put to same RaptorRoute")
+                }
+            }
         }
-        // TODO("check that no trip overtakes another and test this. Eventually some of the tests in SimpleRaptorDataTest should be moved to RaptorClassesTest")
     }
 
     val stopSequence = if (trips.isEmpty()) StopSequence(listOf()) else trips.toList()[0].stopSequence

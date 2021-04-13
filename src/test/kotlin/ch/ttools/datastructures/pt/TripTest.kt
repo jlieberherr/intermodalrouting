@@ -113,10 +113,10 @@ class TripTest {
         val secondTripSection2 = TripSection(secondStop, thirdStop, 210, 230)
         val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
         val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
-        assertTrue(trip1.canBePutToSameRoute(trip2))
-        assertTrue(trip2.canBePutToSameRoute(trip1))
-        assertTrue(trip1.canBePutToSameRoute(trip1))
-        assertTrue(trip2.canBePutToSameRoute(trip2))
+        assertTrue(trip1.canBePutToSameRaptorRoute(trip2))
+        assertTrue(trip2.canBePutToSameRaptorRoute(trip1))
+        assertTrue(trip1.canBePutToSameRaptorRoute(trip1))
+        assertTrue(trip2.canBePutToSameRaptorRoute(trip2))
     }
 
     @Test
@@ -130,10 +130,10 @@ class TripTest {
         val secondTripSection2 = TripSection(secondStop, thirdStop, 200, 220)
         val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
         val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
-        assertTrue(trip1.canBePutToSameRoute(trip2))
-        assertTrue(trip2.canBePutToSameRoute(trip1))
-        assertTrue(trip1.canBePutToSameRoute(trip1))
-        assertTrue(trip2.canBePutToSameRoute(trip2))
+        assertTrue(trip1.canBePutToSameRaptorRoute(trip2))
+        assertTrue(trip2.canBePutToSameRaptorRoute(trip1))
+        assertTrue(trip1.canBePutToSameRaptorRoute(trip1))
+        assertTrue(trip2.canBePutToSameRaptorRoute(trip2))
     }
 
     @Test
@@ -147,8 +147,8 @@ class TripTest {
         val secondTripSection2 = TripSection(secondStop, thirdStop, 180, 200)
         val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
         val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
-        assertFalse(trip1.canBePutToSameRoute(trip2))
-        assertFalse(trip2.canBePutToSameRoute(trip1))
+        assertFalse(trip1.canBePutToSameRaptorRoute(trip2))
+        assertFalse(trip2.canBePutToSameRaptorRoute(trip1))
     }
 
     @Test
@@ -162,8 +162,8 @@ class TripTest {
         val secondTripSection2 = TripSection(secondStop, thirdStop, 200, 220)
         val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
         val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
-        assertFalse(trip1.canBePutToSameRoute(trip2))
-        assertFalse(trip2.canBePutToSameRoute(trip1))
+        assertFalse(trip1.canBePutToSameRaptorRoute(trip2))
+        assertFalse(trip2.canBePutToSameRaptorRoute(trip1))
     }
 
     @Test

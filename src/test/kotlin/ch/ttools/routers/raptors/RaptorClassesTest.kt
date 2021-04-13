@@ -70,4 +70,18 @@ class RaptorClassesTest {
         val trip2 = Trip("t1", listOf(tS21, tS22))
         assertFailsWith<IllegalStateException> { RaptorRoute(setOf(trip1, trip2)) }
     }
+
+    @Test
+    fun testRaptorRoute_twoTripsWithOvertake() {
+        val firstStop = Stop("1")
+        val secondStop = Stop("2")
+        val thirdStop = Stop("3")
+        val firstTripSection = TripSection(firstStop, secondStop, 120, 180)
+        val firstTripSection2 = TripSection(firstStop, secondStop, 130, 190)
+        val secondTripSection = TripSection(secondStop, thirdStop, 200, 220)
+        val secondTripSection2 = TripSection(secondStop, thirdStop, 200, 220)
+        val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
+        val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
+        assertFailsWith<java.lang.IllegalStateException> { RaptorRoute(setOf(trip1, trip2)) }
+    }
 }

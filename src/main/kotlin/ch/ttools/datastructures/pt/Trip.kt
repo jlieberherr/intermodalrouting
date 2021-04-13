@@ -84,7 +84,7 @@ class Trip(@CSVColumn("id", 1) val id: String,
 
     val stopSequence = StopSequence(if (tripSections.isNotEmpty()) tripSections.map { it.fromStop } + tripSections.last().toStop else listOf())
 
-    fun canBePutToSameRoute(otherTrip: Trip): Boolean {
+    fun canBePutToSameRaptorRoute(otherTrip: Trip): Boolean {
         if (stopSequence != otherTrip.stopSequence) return false
         val nbSections = tripSections.size
 
