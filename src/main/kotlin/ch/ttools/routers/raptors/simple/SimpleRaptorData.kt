@@ -2,6 +2,7 @@ package ch.ttools.routers.raptors.simple
 
 import ch.ttools.datastructures.pt.Timetable
 import ch.ttools.datastructures.pt.Trip
+import ch.ttools.routers.raptors.RaptorRoute
 import ch.ttools.routers.raptors.StopSequence
 import ch.ttools.utils.LogEntryManager
 import mu.KotlinLogging
@@ -20,11 +21,11 @@ class SimpleRaptorData(timetableInput: Timetable, date: LocalDate, nbDays: Int =
 }
 
 
-fun getRaptorRoutesPerStopSequence(trips: Collection<Trip>): Map<StopSequence, Set<Set<Trip>>> {
+fun getRaptorRoutesPerStopSequence(trips: Collection<Trip>): Map<StopSequence, Set<RaptorRoute>> {
     log.info { LogEntryManager.startLogEntry("partitioning trips to routes") }
     log.info { "# trips in: ${trips.size}" }
     val tripsPerStopSequence = trips.groupBy { it.stopSequence }
-    val tripSetsPerStopSequence = mutableMapOf<StopSequence, MutableSet<MutableSet<Trip>>>()
+    val raptorRoutesPerStopSequence = mutableMapOf<StopSequence, Set<RaptorRoute>>()
     for ((stopSequence, tripsInStopSequnce) in tripsPerStopSequence) {
         val partitionOfTrips = mutableSetOf<MutableSet<Trip>>()
         for (trip in tripsInStopSequnce) {
@@ -42,15 +43,15 @@ fun getRaptorRoutesPerStopSequence(trips: Collection<Trip>): Map<StopSequence, S
                 partitionOfTrips.add(newRoute)
             }
         }
-        tripSetsPerStopSequence[stopSequence] = partitionOfTrips
+        raptorRoutesPerStopSequence[stopSequence] = partitionOfTrips.map { RaptorRoute(it) }.toSet()
     }
     log.info {
-        "# stopSequences: ${tripSetsPerStopSequence.size}, " +
-                "# routes: ${tripSetsPerStopSequence.values.map { it.size }.sum()}, " +
-                "# trips in routes: ${tripSetsPerStopSequence.values.map { it1 -> it1.map { it.size }.sum() }.sum()}"
+        "# stopSequences: ${raptorRoutesPerStopSequence.size}, " +
+                "# raptorRoutes: ${raptorRoutesPerStopSequence.values.map { it.size }.sum()}, " +
+                "# trips in routes: ${raptorRoutesPerStopSequence.values.map { it1 -> it1.map { it.trips.size }.sum() }.sum()}"
     }
     log.info { LogEntryManager.endLogEntry() }
-    return tripSetsPerStopSequence
+    return raptorRoutesPerStopSequence
 }
 
 

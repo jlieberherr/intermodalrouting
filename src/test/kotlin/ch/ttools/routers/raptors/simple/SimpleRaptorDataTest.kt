@@ -5,6 +5,7 @@ import ch.ttools.datastructures.pt.Stop
 import ch.ttools.datastructures.pt.Trip
 import ch.ttools.datastructures.pt.TripSection
 import ch.ttools.datastructures.pt.fromCsv
+import ch.ttools.routers.raptors.RaptorRoute
 import ch.ttools.routers.raptors.StopSequence
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -14,7 +15,7 @@ class SimpleRaptorDataTest {
     fun testGetRaptorRoutesPerStopSequence_checkNumberOfTrips() {
         val tt = fromCsv(PATH_SAMPLE_CSV_SMALL_CH)
         val res = getRaptorRoutesPerStopSequence(tt.tripPerId.values)
-        assertEquals(tt.tripPerId.values.size, res.values.map { it1 -> it1.map { it.size }.sum() }.sum())
+        assertEquals(tt.tripPerId.values.size, res.values.map { it1 -> it1.map { it.nbTrips }.sum() }.sum())
     }
 
     @Test
@@ -34,7 +35,8 @@ class SimpleRaptorDataTest {
         val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
         val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
         val res = getRaptorRoutesPerStopSequence(setOf(trip1, trip2))
-        assertEquals(mapOf(StopSequence(listOf(firstStop, secondStop, thirdStop)) to setOf(setOf(trip1), setOf(trip2))), res)
+        val stopSequence = StopSequence(listOf(firstStop, secondStop, thirdStop))
+        assertEquals(mapOf(stopSequence to setOf(RaptorRoute(setOf(trip1)), RaptorRoute(setOf(trip2)))), res)
     }
 
     @Test
@@ -49,7 +51,8 @@ class SimpleRaptorDataTest {
         val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
         val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
         val res = getRaptorRoutesPerStopSequence(setOf(trip1, trip2))
-        assertEquals(mapOf(StopSequence(listOf(firstStop, secondStop, thirdStop)) to setOf(setOf(trip1), setOf(trip2))), res)
+        val stopSequence = StopSequence(listOf(firstStop, secondStop, thirdStop))
+        assertEquals(mapOf(stopSequence to setOf(RaptorRoute(setOf(trip1)), RaptorRoute(setOf(trip2)))), res)
     }
 
     @Test
@@ -64,7 +67,8 @@ class SimpleRaptorDataTest {
         val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
         val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
         val res = getRaptorRoutesPerStopSequence(setOf(trip1, trip2))
-        assertEquals(mapOf(StopSequence(listOf(firstStop, secondStop, thirdStop)) to setOf(setOf(trip1, trip2))), res)
+        val stopSequence = StopSequence(listOf(firstStop, secondStop, thirdStop))
+        assertEquals(mapOf(stopSequence to setOf(RaptorRoute(setOf(trip1, trip2)))), res)
     }
 
     @Test
@@ -80,8 +84,8 @@ class SimpleRaptorDataTest {
         val trip1 = Trip("1", listOf(firstTripSection, secondTripSection))
         val trip2 = Trip("2", listOf(firstTripSection2, secondTripSection2))
         val res = getRaptorRoutesPerStopSequence(setOf(trip1, trip2))
-        assertEquals(mapOf(StopSequence(listOf(firstStop, secondStop, thirdStop)) to setOf(setOf(trip1)),
-                StopSequence(listOf(firstStop, secondStop, fourthStop)) to setOf(setOf(trip2))), res)
+        assertEquals(mapOf(StopSequence(listOf(firstStop, secondStop, thirdStop)) to setOf(RaptorRoute(setOf(trip1))),
+                StopSequence(listOf(firstStop, secondStop, fourthStop)) to setOf(RaptorRoute(setOf(trip2)))), res)
     }
 }
 
