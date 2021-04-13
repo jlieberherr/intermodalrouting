@@ -233,6 +233,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
     }
 
     fun filterToDatePeriod(fromDate: LocalDate, toDate: LocalDate): Timetable {
+        log.info { LogEntryManager.startLogEntry("filtering timetable from $fromDate to $toDate") }
         if (this.metaData.startDate > fromDate) throw IllegalArgumentException("fromDate ($fromDate) is not >= startDate (${this.metaData.startDate}) of Timetable")
         if (this.metaData.endDate < toDate) throw IllegalArgumentException("toDate ($toDate) is not <= endDate (${this.metaData.endDate}) of Timetable")
 
@@ -252,8 +253,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
                     newOperatingDayPeriodsPerId[trip.operatingDays.id] ?: error("cannot be null"),
                     trip.tripType)
         }.toMap()
-
-        return Timetable(
+        val tt = Timetable(
                 TimetableMetaData(fromDate, toDate),
                 newTripsPerid,
                 stopPerId,
@@ -262,6 +262,8 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
                 newOperatingDayPeriodsPerId,
                 tripConnectors
         )
+        log.info { LogEntryManager.endLogEntry() }
+        return tt
     }
 
     private fun writeElementsToCsv(type: KClass<out Any>, elements: Collection<*>, fullFilePath: Path) {
