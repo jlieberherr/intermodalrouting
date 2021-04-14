@@ -31,10 +31,12 @@ fun parseGTFS(path: String): GTFSFeed {
 fun GTFSFeed.toTimetable(): Timetable {
     log.info { LogEntryManager.startLogEntry("transforming GTFS-feed to Timetable") }
     // if start or end date are not defined in feed-info, pick first and last date from dates of service
-    val startDate = this.getFeedInfo()?.feed_start_date ?: this.datesOfService?.min()
-    ?: throw IllegalStateException("no start date defined in feed")
-    val endDate = this.getFeedInfo()?.feed_end_date ?: this.datesOfService?.max()
-    ?: throw IllegalStateException("no end date defined in feed")
+    val startDate = this.getFeedInfo()?.feed_start_date
+            ?: this.services.values.map { it.calendar }.map { it.start_date }.min()
+            ?: throw IllegalStateException("cannot find a useful start date in feed")
+    val endDate = this.getFeedInfo()?.feed_end_date
+            ?: this.services.values.map { it.calendar }.map { it.end_date }.max()
+            ?: throw IllegalStateException("cannot find a useful end date in feed")
     val stops = this.stops.values.map {
         Stop(it.stop_id, it.stop_code ?: "", it.stop_name ?: "", it.stop_lon, it.stop_lat)
     }
