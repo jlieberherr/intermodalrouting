@@ -23,7 +23,6 @@ data class RaptorRoute(val trips: Set<Trip>) {
             }
         }
     }
-
     val stopSequence = if (trips.isEmpty()) StopSequence(listOf()) else trips.toList()[0].stopSequence
     val nbTrips = trips.size
 }

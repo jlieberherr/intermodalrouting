@@ -1,10 +1,7 @@
 package ch.ttools.routers.raptors.simple
 
 import ch.ttools.PATH_SAMPLE_CSV_SMALL_CH
-import ch.ttools.datastructures.pt.Stop
-import ch.ttools.datastructures.pt.Trip
-import ch.ttools.datastructures.pt.TripSection
-import ch.ttools.datastructures.pt.fromCsv
+import ch.ttools.datastructures.pt.*
 import ch.ttools.routers.raptors.RaptorRoute
 import ch.ttools.routers.raptors.StopSequence
 import org.junit.Test
@@ -238,6 +235,107 @@ class SimpleRaptorDataTest {
         assertEquals(220, stopTimesArray[7])
         assertEquals(300, stopTimesArray[8])
         assertEquals(310, stopTimesArray[9])
+    }
+
+    @Test
+    fun testGetStopsArrayStopRoutesArrayFootpathsArrayTriple_noStops() {
+        val triple = getStopsArrayStopRoutesArrayFootpathsArrayTriple(listOf(), listOf(), mapOf())
+        assertEquals(0, triple.stopsArray.size)
+        assertEquals(0, triple.stopRoutesArray.size)
+        assertEquals(0, triple.footpathsArray.size)
+    }
+
+    @Test
+    fun testGetStopsArrayStopRoutesArrayFootpathsArrayTriple_onlyOneStop() {
+        val triple = getStopsArrayStopRoutesArrayFootpathsArrayTriple(listOf(), listOf(), mapOf(Stop("s1") to 0))
+        val stopsArray = triple.stopsArray
+        assertEquals(4, stopsArray.size)
+        assertEquals(0, stopsArray[0])
+        assertEquals(0, stopsArray[1])
+        assertEquals(0, stopsArray[2])
+        assertEquals(0, stopsArray[3])
+
+        assertEquals(0, triple.stopRoutesArray.size)
+        assertEquals(0, triple.footpathsArray.size)
+    }
+
+    @Test
+    fun testGetStopsArrayStopRoutesArrayFootpathsArrayTriple_moreRealistic() {
+
+        val s1 = Stop("1")
+        val fp1 = Footpath(s1, s1, 10)
+        val s2 = Stop("2")
+        val fp2 = Footpath(s2, s2, 20)
+        val s3 = Stop("3")
+        val fp3 = Footpath(s3, s3, 30)
+        val tS11 = TripSection(s1, s2, 100, 110)
+        val tS12 = TripSection(s2, s3, 111, 120)
+        val t1 = Trip("t1", listOf(tS11, tS12))
+        val tS21 = TripSection(s1, s2, 200, 210)
+        val tS22 = TripSection(s2, s3, 211, 220)
+        val t2 = Trip("t2", listOf(tS21, tS22))
+        val s4 = Stop("4")
+        val fp4 = Footpath(s4, s4, 40)
+        val tS31 = TripSection(s1, s4, 300, 310)
+        val t3 = Trip("t3", listOf(tS31))
+        val s5 = Stop("5")
+        val fp5 = Footpath(s5, s5, 50)
+        val fp45 = Footpath(s4, s5, 120)
+        val fp12 = Footpath(s1, s2, 300)
+
+        val triple = getStopsArrayStopRoutesArrayFootpathsArrayTriple(
+                listOf(RaptorRoute(setOf(t1, t2)), RaptorRoute(setOf(t3))),
+                listOf(fp1, fp2, fp3, fp4, fp5, fp45, fp12),
+                mapOf(s1 to 0, s2 to 1, s3 to 2, s4 to 3, s5 to 4))
+        val stopsArray = triple.stopsArray
+        assertEquals(20, stopsArray.size)
+        assertEquals(2, stopsArray[0])
+        assertEquals(2, stopsArray[1])
+        assertEquals(0, stopsArray[2])
+        assertEquals(0, stopsArray[3])
+
+        assertEquals(1, stopsArray[4])
+        assertEquals(1, stopsArray[5])
+        assertEquals(4, stopsArray[6])
+        assertEquals(4, stopsArray[7])
+
+        assertEquals(1, stopsArray[12])
+        assertEquals(2, stopsArray[13])
+        assertEquals(8, stopsArray[14])
+        assertEquals(8, stopsArray[15])
+
+        assertEquals(0, stopsArray[16])
+        assertEquals(1, stopsArray[17])
+        assertEquals(12, stopsArray[19])
+
+        val stopRoutesArray = triple.stopRoutesArray
+        assertEquals(10, stopRoutesArray.size)
+        assertEquals(0, stopRoutesArray[0])
+        assertEquals(0, stopRoutesArray[1])
+        assertEquals(1, stopRoutesArray[2])
+        assertEquals(0, stopRoutesArray[3])
+        assertEquals(0, stopRoutesArray[4])
+        assertEquals(1, stopRoutesArray[5])
+        assertEquals(0, stopRoutesArray[6])
+        assertEquals(2, stopRoutesArray[7])
+        assertEquals(1, stopRoutesArray[8])
+        assertEquals(1, stopRoutesArray[9])
+
+        val footpathsArray = triple.footpathsArray
+        assertEquals(14, footpathsArray.size)
+        assertEquals(0, footpathsArray[0])
+        assertEquals(10, footpathsArray[1])
+        assertEquals(1, footpathsArray[2])
+        assertEquals(300, footpathsArray[3])
+        assertEquals(1, footpathsArray[4])
+        assertEquals(20, footpathsArray[5])
+        assertEquals(3, footpathsArray[8])
+        assertEquals(40, footpathsArray[9])
+        assertEquals(4, footpathsArray[10])
+        assertEquals(120, footpathsArray[11])
+        assertEquals(4, footpathsArray[12])
+        assertEquals(50, footpathsArray[13])
+
     }
 
 }
