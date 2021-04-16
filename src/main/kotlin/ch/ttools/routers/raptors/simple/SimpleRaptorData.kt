@@ -115,8 +115,8 @@ fun getStopsArrayStopRoutesArrayFootpathsArrayTriple(raptorRoutes: List<RaptorRo
             footpathsArrayIndex += 1
         }
     }
-    log.info("size of stopsArray: ${stopsArray.size} " +
-            "size of stopRoutesArray: ${stopRoutesArray.size} " +
+    log.info("size of stopsArray: ${stopsArray.size}, " +
+            "size of stopRoutesArray: ${stopRoutesArray.size}, " +
             "size of footpathsArray: ${footpathsArray.size}")
     log.info { LogEntryManager.endLogEntry() }
     return StopsArrayStopRoutesArrayFootpathsArrayTriple(stopsArray, stopRoutesArray, footpathsArray)
@@ -163,8 +163,8 @@ fun getRoutesArrayRouteStopsArrayStopTimesArrayTriple(raptorRoutes: List<RaptorR
             }
         }
     }
-    log.info("size of routesArray: ${routesArray.size} " +
-            "size of routeStopsArray: ${routeStopsArray.size} " +
+    log.info("size of routesArray: ${routesArray.size}, " +
+            "size of routeStopsArray: ${routeStopsArray.size}, " +
             "size of stopTimesArray: ${stopTimesArray.size}")
     log.info { LogEntryManager.endLogEntry() }
     return RoutesArrayRouteStopsArrayStopTimesArrayTriple(routesArray, routeStopsArray, stopTimesArray)
