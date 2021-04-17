@@ -12,59 +12,106 @@ import java.time.LocalDate
 
 private val log = KotlinLogging.logger {}
 
-class SimpleRaptorData(timetableInput: Timetable, date: LocalDate, nbDays: Int = 2) {
-    private val indexPerUsedStop: Map<Stop, Int>
+class SimpleRaptorData(val routesArray: IntArray = intArrayOf(),
+                       val routeStopsArray: IntArray = intArrayOf(),
+                       val stopTimesArray: IntArray = intArrayOf(),
+                       val stopsArray: IntArray = intArrayOf(),
+                       val stopRoutesArray: IntArray = intArrayOf(),
+                       val footpathsArray: IntArray = intArrayOf()) {
+    companion object {
+        const val NB_ENRIES_PER_ROUTES_ARRAY_BLOCK = 4
+        // (0) number of Trips in this RaptorRoute
+        // (1) number of Stops in this RaptorRoute
+        // (2) index in routeStopsArray of first Stop in this RaptorRoute
+        // (3) index in stopTimesArray of first Trip in this RaptorRoute
 
-    private val routesArray: IntArray
-    // (1) number of Trips in this RaptorRoute
-    // (2) number of Stops in this RaptorRoute
-    // (3) index in routeStopsArray of first Stop in this RaptorRoute
-    // (4) index in stopTimesArray of first Trip in this RaptorRoute
+        const val NB_ENTRIES_PER_ROUTESTOPSARRAY_BLOCK = 1
+        // (0) index of Stop
 
-    private val routeStopsArray: IntArray
-    // (1) index of Stop
+        const val NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK = 2
+        // (0) departure time
+        // (1) arrival time
 
-    private val stopTimesArray: IntArray
-    // (1) departure time
-    // (2) arrival time
+        const val NB_ENTRIES_PER_STOPSARRAY_BLOCK = 4
+        // (0) number of RaptorRoutes at this Stop
+        // (1) number of outgoing Footpaths at this Stop
+        // (2) index in stopRoutesArray of first RaptorRoute at this stop
+        // (3) index in footpathsArray of first outgoing Footpath at this stop
 
-    private val stopsArray: IntArray
-    // (1) number of RaptorRoutes at this Stop
-    // (2) number of outgoing Footpaths at this Stop
-    // (3) index in stopRoutesArray of first RaptorRoute at this stop
-    // (4) index in footpathsArray of first outgoing Footpath at this stop
+        const val NB_ENTRIES_PER_STOPROUTESARRAY_BLOCK = 2
+        // (0) index of RaptorRoute
+        // (1) index of corresponding Stop in RaptorRoute
 
-    private val stopRoutesArray: IntArray
-    // (1) index of RaptorRoute
-    // (2) index of corresponding Stop in RaptorRoute
-
-    private val footpathsArray: IntArray
-    // (1) index of to-Stop
-    // (2) walking time (in seconds)
-
-    init {
-        log.info { LogEntryManager.startLogEntry("creating SimpleRaptorData for $date plus $nbDays") }
-        val datePlusNbDays = date.plusDays(nbDays.toLong())
-        val toDate = if (datePlusNbDays <= timetableInput.metaData.endDate) datePlusNbDays else timetableInput.metaData.endDate
-        val timetable = timetableInput.filterToDatePeriod(date, toDate)
-        timetable.tripPerId.values.groupBy { it.stopSequence }
-        val raptorRoutesPerSequence = getRaptorRoutesPerStopSequence(timetable.tripPerId.values)
-        val raptorRoutes = raptorRoutesPerSequence.values.flatten()
-        // collect all Stops reached by a RaptorRoute or by a Footpath from RaptorRoute-reached Stop
-        val usedStopsInRoutes = raptorRoutesPerSequence.keys.flatMap { it.stops }.toSet()
-        val usedToStops = timetable.footpaths.filter { it.fromStop in usedStopsInRoutes }.map { it.toStop }.toSet()
-        val usedStops = usedStopsInRoutes.union(usedToStops).toList()
-        indexPerUsedStop = usedStops.mapIndexed { i, s -> s to i }.toMap()
-        val routesArrayRouteStopsArrayStopTimesArrayTriple = getRoutesArrayRouteStopsArrayStopTimesArrayTriple(raptorRoutes, indexPerUsedStop)
-        routesArray = routesArrayRouteStopsArrayStopTimesArrayTriple.routesArray
-        routeStopsArray = routesArrayRouteStopsArrayStopTimesArrayTriple.routeStopsArray
-        stopTimesArray = routesArrayRouteStopsArrayStopTimesArrayTriple.stopTimesArray
-        val stopsArrayStopRoutesArrayFootpathsArray = getStopsArrayStopRoutesArrayFootpathsArrayTriple(raptorRoutes, timetable.footpaths, indexPerUsedStop)
-        stopsArray = stopsArrayStopRoutesArrayFootpathsArray.stopsArray
-        stopRoutesArray = stopsArrayStopRoutesArrayFootpathsArray.stopRoutesArray
-        footpathsArray = stopsArrayStopRoutesArrayFootpathsArray.footpathsArray
-        log.info { LogEntryManager.endLogEntry() }
+        const val NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK = 2
+        // (0) index of to-Stop
+        // (1) walking time (in seconds)
     }
+
+    fun getNbTripsInRoute(routeIndex: Int): Int {
+        return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex]
+    }
+
+    fun getNbStopsInRoute(routeIndex: Int): Int {
+        return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex + 1]
+    }
+
+    fun getStartIndexOfRouteInStopTimesArray(routeIndex: Int): Int {
+        return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex + 3]
+    }
+
+    fun getArrTime(startIndexOfTripInStopTimesArray: Int, routeElementIndex: Int): Int {
+        // Note that it is not checked that routeElementIndex > 0 and < (number of Stops in corresponding Trip)
+        return stopTimesArray[startIndexOfTripInStopTimesArray + NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK * routeElementIndex - 1]
+    }
+
+    fun getDepTime(startIndexOfTripInStopTimesArray: Int, routeElementIndex: Int): Int {
+        // Note that it is not checked that routeElementIndex >= 0 and < (number of Stops in corresponding Trip - 1)
+        return stopTimesArray[startIndexOfTripInStopTimesArray + NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK * routeElementIndex]
+    }
+
+    /**
+     * Calculates the earliest Trip in the Route indexed by [routeIndex] on which one can board not before [earliestDepTime] in the RouteElement indexed by [routeElementIndex].
+     * @return the index of the first entry in the block corresponding to this earliest Trip in stopTimesArray, or -1 if this Trip does not exists.
+     */
+    fun getEarliestTrip(routeIndex: Int, routeElementIndex: Int, earliestDepTime: Int): Int {
+        if (routeElementIndex < 0) throw IllegalStateException("routeElementIndex must be non-negative, but is $routeElementIndex")
+        val nbStopsInRoute = getNbStopsInRoute(routeIndex)
+        if (routeElementIndex >= nbStopsInRoute - 1) throw IllegalStateException("routeElementIndex must be < than ${nbStopsInRoute - 1} but is $routeElementIndex")
+        var actTripIndex = 0
+        val nbTripsInRoute = getNbTripsInRoute(routeIndex)
+        var startIndexOfActTrip = getStartIndexOfRouteInStopTimesArray(routeIndex)
+        while (actTripIndex < nbTripsInRoute) {
+            if (getDepTime(startIndexOfActTrip, routeElementIndex) >= earliestDepTime) return startIndexOfActTrip
+            actTripIndex += 1
+            startIndexOfActTrip += (2 * (nbStopsInRoute - 1))
+        }
+        return -1
+    }
+
+}
+
+fun Timetable.createSimpleRaptorData(date: LocalDate, nbDays: Int = 2): SimpleRaptorData {
+    log.info { LogEntryManager.startLogEntry("creating SimpleRaptorData from Timetable for $date plus $nbDays") }
+    val datePlusNbDays = date.plusDays(nbDays.toLong())
+    val toDate = if (datePlusNbDays <= this.metaData.endDate) datePlusNbDays else this.metaData.endDate
+    val timetable = this.filterToDatePeriod(date, toDate)
+    val raptorRoutesPerSequence = getRaptorRoutesPerStopSequence(timetable.tripPerId.values)
+    val raptorRoutes = raptorRoutesPerSequence.values.flatten()
+    // collect all Stops reached by a RaptorRoute or by a Footpath from RaptorRoute-reached Stop
+    val usedStopsInRoutes = raptorRoutesPerSequence.keys.flatMap { it.stops }.toSet()
+    val usedToStops = timetable.footpaths.filter { it.fromStop in usedStopsInRoutes }.map { it.toStop }.toSet()
+    val usedStops = usedStopsInRoutes.union(usedToStops).toList()
+    val indexPerUsedStop = usedStops.mapIndexed { i, s -> s to i }.toMap()
+    val routesArrayRouteStopsArrayStopTimesArrayTriple = getRoutesArrayRouteStopsArrayStopTimesArrayTriple(raptorRoutes, indexPerUsedStop)
+    val routesArray = routesArrayRouteStopsArrayStopTimesArrayTriple.routesArray
+    val routeStopsArray = routesArrayRouteStopsArrayStopTimesArrayTriple.routeStopsArray
+    val stopTimesArray = routesArrayRouteStopsArrayStopTimesArrayTriple.stopTimesArray
+    val stopsArrayStopRoutesArrayFootpathsArray = getStopsArrayStopRoutesArrayFootpathsArrayTriple(raptorRoutes, timetable.footpaths, indexPerUsedStop)
+    val stopsArray = stopsArrayStopRoutesArrayFootpathsArray.stopsArray
+    val stopRoutesArray = stopsArrayStopRoutesArrayFootpathsArray.stopRoutesArray
+    val footpathsArray = stopsArrayStopRoutesArrayFootpathsArray.footpathsArray
+    log.info { LogEntryManager.endLogEntry() }
+    return SimpleRaptorData(routesArray, routeStopsArray, stopTimesArray, stopsArray, stopRoutesArray, footpathsArray)
 }
 
 class StopsArrayStopRoutesArrayFootpathsArrayTriple(val stopsArray: IntArray, val stopRoutesArray: IntArray, val footpathsArray: IntArray)
@@ -86,9 +133,9 @@ fun getStopsArrayStopRoutesArrayFootpathsArrayTriple(raptorRoutes: List<RaptorRo
     footpaths.forEach { footpath ->
         outgoingFootpathsPerStop.getOrPut(footpath.fromStop) { mutableListOf() }.add(footpath)
     }
-    val stopsArray = IntArray(indexPerUsedStop.size * 4) { -1 }
-    val stopRoutesArray = IntArray(2 * raptorRouteElementsPerStop.values.flatten().size) { -1 }
-    val footpathsArray = IntArray(2 * outgoingFootpathsPerStop.values.flatten().size) { -1 }
+    val stopsArray = IntArray(SimpleRaptorData.NB_ENTRIES_PER_STOPSARRAY_BLOCK * indexPerUsedStop.size) { -1 }
+    val stopRoutesArray = IntArray(SimpleRaptorData.NB_ENTRIES_PER_STOPROUTESARRAY_BLOCK * raptorRouteElementsPerStop.values.flatten().size) { -1 }
+    val footpathsArray = IntArray(SimpleRaptorData.NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * outgoingFootpathsPerStop.values.flatten().size) { -1 }
     var stopRoutesArrayIndex = 0
     var footpathsArrayIndex = 0
     indexPerUsedStop.toList().sortedBy { it.second }.forEach { stopIndexPair ->
@@ -127,9 +174,9 @@ class RoutesArrayRouteStopsArrayStopTimesArrayTriple(val routesArray: IntArray, 
 fun getRoutesArrayRouteStopsArrayStopTimesArrayTriple(raptorRoutes: List<RaptorRoute>, indexPerUsedStop: Map<Stop, Int>): RoutesArrayRouteStopsArrayStopTimesArrayTriple {
     // according to the first part in appendix A of https://www.microsoft.com/en-us/research/wp-content/uploads/2012/01/raptor_alenex.pdf
     log.info { LogEntryManager.startLogEntry("creating Routes, RouteStops and StopTimes arrays") }
-    val routesArray = IntArray(raptorRoutes.size * 4) { -1 }
-    val routeStopsArray = IntArray(raptorRoutes.flatMap { it.stopSequence.stops }.size) { -1 }
-    val stopTimesArray = IntArray(raptorRoutes.map { (2 * it.stopSequence.stops.size - 2) * it.trips.size }.sum()) { -1 }
+    val routesArray = IntArray(SimpleRaptorData.NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * raptorRoutes.size) { -1 }
+    val routeStopsArray = IntArray(SimpleRaptorData.NB_ENTRIES_PER_ROUTESTOPSARRAY_BLOCK * raptorRoutes.flatMap { it.stopSequence.stops }.size) { -1 }
+    val stopTimesArray = IntArray(raptorRoutes.map { (SimpleRaptorData.NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK * (it.stopSequence.stops.size - 1)) * it.trips.size }.sum()) { -1 }
     var routesArrayIndex = 0
     var routeStopsArrayIndex = 0
     var stopTimesArrayIndex = 0

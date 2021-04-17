@@ -6,8 +6,16 @@ import ch.ttools.routers.raptors.RaptorRoute
 import ch.ttools.routers.raptors.StopSequence
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class SimpleRaptorDataTest {
+
+    @Test
+    fun testCreateSimpleRaptorData_onlyFunctionality() {
+        val tt = fromCsv(PATH_SAMPLE_CSV_SMALL_CH)
+        tt.createSimpleRaptorData(tt.metaData.startDate, 2)
+    }
+
     @Test
     fun testGetRaptorRoutesPerStopSequence_checkNumberOfTrips() {
         val tt = fromCsv(PATH_SAMPLE_CSV_SMALL_CH)
@@ -335,6 +343,156 @@ class SimpleRaptorDataTest {
         assertEquals(120, footpathsArray[11])
         assertEquals(4, footpathsArray[12])
         assertEquals(50, footpathsArray[13])
+    }
+
+    @Test
+    fun testGetArrTime() {
+        val simpleRaptorData = SimpleRaptorData(stopTimesArray = intArrayOf(10, 20, 21, 30, 32, 40, 110, 120, 121, 130, 132, 140, 141, 150, 210, 220))
+
+        assertEquals(20, simpleRaptorData.getArrTime(0, 1))
+        assertEquals(30, simpleRaptorData.getArrTime(0, 2))
+        assertEquals(40, simpleRaptorData.getArrTime(0, 3))
+
+        assertEquals(120, simpleRaptorData.getArrTime(6, 1))
+        assertEquals(130, simpleRaptorData.getArrTime(6, 2))
+        assertEquals(140, simpleRaptorData.getArrTime(6, 3))
+        assertEquals(150, simpleRaptorData.getArrTime(6, 4))
+
+        assertEquals(220, simpleRaptorData.getArrTime(14, 1))
+    }
+
+    @Test
+    fun testGetDepTime() {
+        val simpleRaptorData = SimpleRaptorData(stopTimesArray = intArrayOf(10, 20, 21, 30, 32, 40, 110, 120, 121, 130, 132, 140, 141, 150, 210, 220))
+
+        assertEquals(10, simpleRaptorData.getDepTime(0, 0))
+        assertEquals(21, simpleRaptorData.getDepTime(0, 1))
+        assertEquals(32, simpleRaptorData.getDepTime(0, 2))
+
+        assertEquals(110, simpleRaptorData.getDepTime(6, 0))
+        assertEquals(121, simpleRaptorData.getDepTime(6, 1))
+        assertEquals(132, simpleRaptorData.getDepTime(6, 2))
+        assertEquals(141, simpleRaptorData.getDepTime(6, 3))
+
+        assertEquals(210, simpleRaptorData.getDepTime(14, 0))
+    }
+
+    @Test
+    fun testGetNbTripsInRoute() {
+        val simpleRaptorData = SimpleRaptorData(routesArray = intArrayOf(3, -1, -1, -1, 7, -1, -1, -1, 2, -1, -1, -1))
+
+        assertEquals(3, simpleRaptorData.getNbTripsInRoute(0))
+        assertEquals(7, simpleRaptorData.getNbTripsInRoute(1))
+        assertEquals(2, simpleRaptorData.getNbTripsInRoute(2))
+    }
+
+    @Test
+    fun testGetNbStopsInRoute() {
+        val simpleRaptorData = SimpleRaptorData(routesArray = intArrayOf(-1, 3, -1, -1, -1, 7, -1, -1, -1, 2, -1, -1))
+
+        assertEquals(3, simpleRaptorData.getNbStopsInRoute(0))
+        assertEquals(7, simpleRaptorData.getNbStopsInRoute(1))
+        assertEquals(2, simpleRaptorData.getNbStopsInRoute(2))
+    }
+
+    @Test
+    fun testGetStartIndexOfRouteInStopTimesArray() {
+        val simpleRaptorData = SimpleRaptorData(routesArray = intArrayOf(-1, -1, -1, 0, -1, -1, -1, 15, -1, -1, -1, 2562))
+
+        assertEquals(0, simpleRaptorData.getStartIndexOfRouteInStopTimesArray(0))
+        assertEquals(15, simpleRaptorData.getStartIndexOfRouteInStopTimesArray(1))
+        assertEquals(2562, simpleRaptorData.getStartIndexOfRouteInStopTimesArray(2))
+    }
+
+    @Test
+    fun testGetEarliestTrip() {
+        val routesArray = intArrayOf(
+                3, 4, -1, 0,
+                1, 2, -1, 18,
+                2, 3, -1, 20,
+                5, 3, -1, 28)
+        val stopTimesArray = intArrayOf(
+                10, 20, 21, 30, 31, 40,
+                110, 120, 121, 130, 131, 140,
+                210, 220, 221, 230, 231, 240,
+
+                310, 321,
+
+                410, 420, 421, 430,
+                510, 520, 521, 530,
+
+                610, 620, 621, 630,
+                710, 720, 721, 730,
+                810, 820, 821, 830,
+                910, 920, 921, 930,
+                1010, 1020, 1021, 1030
+        )
+        val simpleRaptorData = SimpleRaptorData(routesArray = routesArray, stopTimesArray = stopTimesArray)
+
+        // first route, first stop
+        assertEquals(0, simpleRaptorData.getEarliestTrip(0, 0, 8))
+        assertEquals(0, simpleRaptorData.getEarliestTrip(0, 0, 10))
+        assertEquals(6, simpleRaptorData.getEarliestTrip(0, 0, 11))
+        assertEquals(6, simpleRaptorData.getEarliestTrip(0, 0, 110))
+        assertEquals(12, simpleRaptorData.getEarliestTrip(0, 0, 111))
+        assertEquals(12, simpleRaptorData.getEarliestTrip(0, 0, 210))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(0, 0, 211))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(0, 0, 1000))
+
+        // first route, second stop
+        assertEquals(0, simpleRaptorData.getEarliestTrip(0, 1, 18))
+        assertEquals(0, simpleRaptorData.getEarliestTrip(0, 1, 21))
+        assertEquals(6, simpleRaptorData.getEarliestTrip(0, 1, 22))
+        assertEquals(6, simpleRaptorData.getEarliestTrip(0, 1, 121))
+        assertEquals(12, simpleRaptorData.getEarliestTrip(0, 1, 122))
+        assertEquals(12, simpleRaptorData.getEarliestTrip(0, 1, 221))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(0, 1, 222))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(0, 1, 1000))
+
+        // first route, fourth stop
+        assertFailsWith<IllegalStateException> { simpleRaptorData.getEarliestTrip(0, 3, 8) }
+
+        // second route, first stop
+        assertEquals(18, simpleRaptorData.getEarliestTrip(1, 0, 300))
+        assertEquals(18, simpleRaptorData.getEarliestTrip(1, 0, 310))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(1, 0, 311))
+
+        // second route, second stop
+        assertFailsWith<IllegalStateException> { simpleRaptorData.getEarliestTrip(1, 1, 8) }
+
+        // third route, first stop
+        assertEquals(20, simpleRaptorData.getEarliestTrip(2, 0, 400))
+        assertEquals(20, simpleRaptorData.getEarliestTrip(2, 0, 410))
+        assertEquals(24, simpleRaptorData.getEarliestTrip(2, 0, 411))
+        assertEquals(24, simpleRaptorData.getEarliestTrip(2, 0, 510))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(2, 0, 511))
+
+        // third route, second stop
+        assertEquals(20, simpleRaptorData.getEarliestTrip(2, 1, 400))
+        assertEquals(20, simpleRaptorData.getEarliestTrip(2, 1, 421))
+        assertEquals(24, simpleRaptorData.getEarliestTrip(2, 1, 422))
+        assertEquals(24, simpleRaptorData.getEarliestTrip(2, 1, 521))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(2, 1, 522))
+
+        // third route, third stop
+        assertFailsWith<IllegalStateException> { simpleRaptorData.getEarliestTrip(2, 2, 8) }
+
+        // forth route, first stop
+        assertEquals(28, simpleRaptorData.getEarliestTrip(3, 0, 400))
+        assertEquals(28, simpleRaptorData.getEarliestTrip(3, 0, 610))
+        assertEquals(32, simpleRaptorData.getEarliestTrip(3, 0, 611))
+        assertEquals(44, simpleRaptorData.getEarliestTrip(3, 0, 1010))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(3, 0, 1011))
+
+        // forth route, second stop
+        assertEquals(28, simpleRaptorData.getEarliestTrip(3, 1, 400))
+        assertEquals(28, simpleRaptorData.getEarliestTrip(3, 1, 621))
+        assertEquals(32, simpleRaptorData.getEarliestTrip(3, 1, 622))
+        assertEquals(44, simpleRaptorData.getEarliestTrip(3, 1, 1021))
+        assertEquals(-1, simpleRaptorData.getEarliestTrip(3, 1, 1022))
+
+        // forth route, third stop
+        assertFailsWith<IllegalStateException> { simpleRaptorData.getEarliestTrip(3, 2, 8) }
 
     }
 
