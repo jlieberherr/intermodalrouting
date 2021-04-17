@@ -17,7 +17,8 @@ class SimpleRaptorData(val routesArray: IntArray = intArrayOf(),
                        val stopTimesArray: IntArray = intArrayOf(),
                        val stopsArray: IntArray = intArrayOf(),
                        val stopRoutesArray: IntArray = intArrayOf(),
-                       val footpathsArray: IntArray = intArrayOf()) {
+                       val footpathsArray: IntArray = intArrayOf(),
+                       val indexPerUsedStop: Map<Stop, Int> = mapOf()) {
     companion object {
         const val NB_ENRIES_PER_ROUTES_ARRAY_BLOCK = 4
         // (0) number of Trips in this RaptorRoute
@@ -111,7 +112,9 @@ fun Timetable.createSimpleRaptorData(date: LocalDate, nbDays: Int = 2): SimpleRa
     val stopRoutesArray = stopsArrayStopRoutesArrayFootpathsArray.stopRoutesArray
     val footpathsArray = stopsArrayStopRoutesArrayFootpathsArray.footpathsArray
     log.info { LogEntryManager.endLogEntry() }
-    return SimpleRaptorData(routesArray, routeStopsArray, stopTimesArray, stopsArray, stopRoutesArray, footpathsArray)
+    return SimpleRaptorData(routesArray = routesArray, routeStopsArray = routeStopsArray,
+            stopTimesArray = stopTimesArray, stopsArray = stopsArray, stopRoutesArray = stopRoutesArray,
+            footpathsArray = footpathsArray, indexPerUsedStop = indexPerUsedStop)
 }
 
 class StopsArrayStopRoutesArrayFootpathsArrayTriple(val stopsArray: IntArray, val stopRoutesArray: IntArray, val footpathsArray: IntArray)
