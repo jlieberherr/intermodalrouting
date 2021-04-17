@@ -182,10 +182,10 @@ class TimetableTest {
         val tS62 = TripSection(stop3, stop4, 20, 30)
         val t6 = Trip("6", listOf(tS61, tS62), operator = operator2, tripType = TripType.BUS, operatingDays = operatinDays1)
 
-        val stopPerId = listOf(stop1, stop2, stop3, stop4, stop5).map { it.id to it }.toMap()
+        val stopPerId = listOf(stop1, stop2, stop3, stop4, stop5).associateBy { it.id }
         val footpaths = listOf(Footpath(stop1, stop2, 10))
-        val operatorPerId = listOf(operator1, operator2).map { it.id to it }.toMap()
-        val operatingDayPeriodPerId = listOf(operatinDays1, operatinDays2).map { it.id to it }.toMap()
+        val operatorPerId = listOf(operator1, operator2).associateBy { it.id }
+        val operatingDayPeriodPerId = listOf(operatinDays1, operatinDays2).associateBy { it.id }
 
         val tSComposed1 = TripSection(stop1, stop2, 10, 20)
         val tSComposed2 = TripSection(stop2, stop3, 20, 30)
@@ -193,7 +193,7 @@ class TimetableTest {
 
 
         val tt = Timetable(metaData,
-                tripPerId = listOf(t1, t2, t3, t4, t5, t6).map { it.id to it }.toMap(),
+                tripPerId = listOf(t1, t2, t3, t4, t5, t6).associateBy { it.id },
                 stopPerId = stopPerId,
                 footpaths = footpaths,
                 operatorPerId = operatorPerId,
@@ -227,8 +227,8 @@ class TimetableTest {
         assertEquals(fromDate, ttFiltered.metaData.startDate)
         assertEquals(toDate, ttFiltered.metaData.endDate)
         assertEquals(8, ttFiltered.getNbDays())
-        assertEquals(8, ttFiltered.operatingDayPeriodPerId.map { (_, oPD) -> oPD.operatingDays.size }.max())
-        assertEquals(8, ttFiltered.operatingDayPeriodPerId.map { (_, oPD) -> oPD.operatingDays.size }.min())
+        assertEquals(8, ttFiltered.operatingDayPeriodPerId.map { (_, oPD) -> oPD.operatingDays.size }.maxOrNull())
+        assertEquals(8, ttFiltered.operatingDayPeriodPerId.map { (_, oPD) -> oPD.operatingDays.size }.minOrNull())
         assertEquals(OperatingDayPeriod(5, listOf(true, true, true, true, false, false, true, true)), ttFiltered.operatingDayPeriodPerId[5])
         assertEquals(32, ttFiltered.operatingDayPeriodPerId.size)
         assertEquals(872, ttFiltered.tripPerId.size)

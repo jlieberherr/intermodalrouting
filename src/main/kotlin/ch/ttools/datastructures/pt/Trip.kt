@@ -37,7 +37,7 @@ class Trip(@CSVColumn("id", 1) val id: String,
             val colNameTripType = Trip::tripType.findAnnotation<CSVColumn>()?.columnName ?: error("cannot be null")
 
 
-            return getCSVParser(pathToFolder, fileName).map { rec ->
+            return getCSVParser(pathToFolder, fileName).associate { rec ->
                 val id = rec[colNameTripId]
                 id to
                         Trip(
@@ -49,7 +49,7 @@ class Trip(@CSVColumn("id", 1) val id: String,
                                         ?: error("no OperatingDayPeriod for id ${rec[colNameOperatingDayPeriod]}"),
                                 TripType.getById(rec[colNameTripType].toInt())
                         )
-            }.toMap()
+            }
         }
     }
 
@@ -163,7 +163,7 @@ enum class TripType(val id: Int, val typeName: String) {
     }
 
     companion object {
-        private val byId = values().map { it.id to it }.toMap()
+        private val byId = values().associateBy { it.id }
         fun getById(id: Int): TripType {
             return byId[id] ?: UNDEFINED
         }

@@ -179,7 +179,7 @@ fun getRoutesArrayRouteStopsArrayStopTimesArrayTriple(raptorRoutes: List<RaptorR
     log.info { LogEntryManager.startLogEntry("creating Routes, RouteStops and StopTimes arrays") }
     val routesArray = IntArray(SimpleRaptorData.NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * raptorRoutes.size) { -1 }
     val routeStopsArray = IntArray(SimpleRaptorData.NB_ENTRIES_PER_ROUTESTOPSARRAY_BLOCK * raptorRoutes.flatMap { it.stopSequence.stops }.size) { -1 }
-    val stopTimesArray = IntArray(raptorRoutes.map { (SimpleRaptorData.NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK * (it.stopSequence.stops.size - 1)) * it.trips.size }.sum()) { -1 }
+    val stopTimesArray = IntArray(raptorRoutes.sumOf { (SimpleRaptorData.NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK * (it.stopSequence.stops.size - 1)) * it.trips.size }) { -1 }
     var routesArrayIndex = 0
     var routeStopsArrayIndex = 0
     var stopTimesArrayIndex = 0

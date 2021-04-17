@@ -18,7 +18,7 @@ class OperatingDayPeriod(@CSVColumn("id", 1) val id: Int, @CSVColumn("operation_
             val colNameId = OperatingDayPeriod::id.findAnnotation<CSVColumn>()?.columnName ?: error("cannot be null")
             val colNameOperatingDays = OperatingDayPeriod::operatingDays.findAnnotation<CSVColumn>()?.columnName
                     ?: error("cannot be null")
-            return getCSVParser(pathToFolder, fileName).map { rec ->
+            return getCSVParser(pathToFolder, fileName).associate { rec ->
                 val id = rec[colNameId].toInt()
                 id to OperatingDayPeriod(id, rec[colNameOperatingDays].map {
                     when (it) {
@@ -27,7 +27,7 @@ class OperatingDayPeriod(@CSVColumn("id", 1) val id: Int, @CSVColumn("operation_
                         else -> throw IllegalStateException("must be 1 or 0")
                     }
                 })
-            }.toMap()
+            }
         }
     }
 

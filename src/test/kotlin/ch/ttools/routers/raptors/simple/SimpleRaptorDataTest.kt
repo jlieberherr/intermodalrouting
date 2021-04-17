@@ -20,7 +20,7 @@ class SimpleRaptorDataTest {
     fun testGetRaptorRoutesPerStopSequence_checkNumberOfTrips() {
         val tt = fromCsv(PATH_SAMPLE_CSV_SMALL_CH)
         val res = getRaptorRoutesPerStopSequence(tt.tripPerId.values)
-        assertEquals(tt.tripPerId.values.size, res.values.map { it1 -> it1.map { it.nbTrips }.sum() }.sum())
+        assertEquals(tt.tripPerId.values.size, res.values.sumOf { it1 -> it1.sumOf { it.nbTrips } })
     }
 
     @Test

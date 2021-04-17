@@ -32,16 +32,16 @@ fun GTFSFeed.toTimetable(): Timetable {
     log.info { LogEntryManager.startLogEntry("transforming GTFS-feed to Timetable") }
     // if start or end date are not defined in feed-info, pick first and last date from dates of service
     val startDate = this.getFeedInfo()?.feed_start_date
-            ?: this.services.values.map { it.calendar }.map { it.start_date }.min()
+            ?: this.services.values.map { it.calendar }.map { it.start_date }.minOrNull()
             ?: throw IllegalStateException("cannot find a useful start date in feed")
     val endDate = this.getFeedInfo()?.feed_end_date
-            ?: this.services.values.map { it.calendar }.map { it.end_date }.max()
+            ?: this.services.values.map { it.calendar }.map { it.end_date }.maxOrNull()
             ?: throw IllegalStateException("cannot find a useful end date in feed")
     val stops = this.stops.values.map {
         Stop(it.stop_id, it.stop_code ?: "", it.stop_name ?: "", it.stop_lon, it.stop_lat)
     }
     val metaData = TimetableMetaData(startDate, endDate)
-    val stopsPerId = stops.map { it.id to it }.toMap()
+    val stopsPerId = stops.associateBy { it.id }
     val footpaths = this.transfers.values.mapNotNull {
         when (it.transfer_type) {
             2 -> {
@@ -56,17 +56,17 @@ fun GTFSFeed.toTimetable(): Timetable {
             else -> null
         }
     }
-    val operatorPerId = this.agency.values.map { it.agency_id to Operator(it.agency_id, it.agency_name) }.toMap()
+    val operatorPerId = this.agency.values.associate { it.agency_id to Operator(it.agency_id, it.agency_name) }
 
-    val operatorPerTripId = this.trips.values.map {
+    val operatorPerTripId = this.trips.values.associate {
         it.trip_id to operatorPerId[this.routes[it.route_id]?.agency_id]
-    }.toMap()
+    }
 
-    val routeTypePerTripId = this.trips.values.map {
+    val routeTypePerTripId = this.trips.values.associate {
         it.trip_id to this.routes[it.route_id]?.route_type
-    }.toMap()
+    }
 
-    val serviceIdPerTripId = this.trips.values.map { it.trip_id to it.service_id }.toMap()
+    val serviceIdPerTripId = this.trips.values.associate { it.trip_id to it.service_id }
 
     val bitFieldPerOldId = mutableMapOf<String, List<Boolean>>()
     // we work with a list because "equals" in arrays does not respect the content
@@ -108,7 +108,7 @@ fun GTFSFeed.toTimetable(): Timetable {
     }
     log.info { LogEntryManager.endLogEntry() }
     log.info { LogEntryManager.startLogEntry("processing trips") }
-    val tripPerId = this.trips.values.map {
+    val tripPerId = this.trips.values.associate {
         val serviceId = serviceIdPerTripId[it.trip_id]
                 ?: throw IllegalStateException("No service_id for trip_id ${it.trip_id}.")
         val newOperatingDayPeriodId: Int = newIdPerOldId[serviceId] ?: error("There must be a new id for every old id.")
@@ -121,7 +121,7 @@ fun GTFSFeed.toTimetable(): Timetable {
                 operator = operatorPerTripId[it.trip_id] ?: error("No Operator for Trip ${it.trip_id}"),
                 tripType = TripType.getById(routeTypePerTripId[it.trip_id] ?: TripType.UNDEFINED.id)
         )
-    }.toMap()
+    }
     log.info { LogEntryManager.endLogEntry() }
 
     val tt = Timetable(

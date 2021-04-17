@@ -190,7 +190,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
             data class TripIdentifier(val tripSections: List<TripSection>, val operator: Operator, val tripType: TripType)
 
             val newTripPerId = mutableMapOf<String, Trip>()
-            val maxSoFar = operatingDayPeriodPerId.keys.max() ?: 0
+            val maxSoFar = operatingDayPeriodPerId.keys.maxOrNull() ?: 0
             val newOperatingDayPeriodPerId = mutableMapOf<Int, OperatingDayPeriod>()
             val idPerBitfield = operatingDayPeriodPerId.map { (k, v) -> v.operatingDays to k }.toMap().toMutableMap()
             tripPerId.values.groupBy { TripIdentifier(it.tripSections, it.operator, it.tripType) }.forEach { (tripIdentifier, collectionOfEquivalentTrips) ->
@@ -209,7 +209,7 @@ class Timetable(@CSVFile("meta_data", TimetableMetaData::class, 1) val metaData:
                         // if not, must exist already in newOperatingDayPeriodPerId
                     }
                     val newODPId = potODPId ?: run {
-                        val newId = maxOf(maxSoFar, newOperatingDayPeriodPerId.keys.max() ?: 0) + 1
+                        val newId = maxOf(maxSoFar, newOperatingDayPeriodPerId.keys.maxOrNull() ?: 0) + 1
                         val newODP = OperatingDayPeriod(newId, newBitField)
                         newOperatingDayPeriodPerId[newId] = newODP
                         idPerBitfield[newODP.operatingDays] = newId

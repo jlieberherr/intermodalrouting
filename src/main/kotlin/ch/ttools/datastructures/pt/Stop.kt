@@ -24,10 +24,10 @@ class Stop(@CSVColumn("id", 1) val id: String,
             val colNameName = Stop::name.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
             val colNameEasting = Stop::easting.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
             val colNameNorthing = Stop::northing.findAnnotation<CSVColumn>()?.columnName ?: error("cannont be null")
-            return getCSVParser(pathToFolder, fileName).map { rec ->
+            return getCSVParser(pathToFolder, fileName).associate { rec ->
                 val id = rec[colNameId]
                 id to Stop(id, rec[colNameCode], rec[colNameName], rec[colNameEasting].toDouble(), rec[colNameNorthing].toDouble())
-            }.toMap()
+            }
         }
     }
 

@@ -18,10 +18,10 @@ class Operator(@CSVColumn("id", 1) val id: String,
             val colNameId = Operator::id.findAnnotation<CSVColumn>()?.columnName ?: error("cannot be null")
             val colNameName = Operator::name.findAnnotation<CSVColumn>()?.columnName ?: error("cannot be null")
             val colNameTimeZone = Operator::timeZone.findAnnotation<CSVColumn>()?.columnName ?: error("cannot be null")
-            return getCSVParser(pathToFolder, fileName).map { rec ->
+            return getCSVParser(pathToFolder, fileName).associate { rec ->
                 val id = rec[colNameId]
                 id to Operator(id, rec[colNameName], TimeZone.getTimeZone(rec[colNameTimeZone]))
-            }.toMap()
+            }
         }
     }
 
