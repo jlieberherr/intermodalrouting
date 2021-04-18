@@ -20,7 +20,7 @@ class SimpleRaptorData(val routesArray: IntArray = intArrayOf(),
                        val footpathsArray: IntArray = intArrayOf(),
                        val indexPerUsedStop: Map<Stop, Int> = mapOf()) {
     companion object {
-        const val NB_ENRIES_PER_ROUTES_ARRAY_BLOCK = 4
+        const val NB_ENRIES_PER_ROUTESARRAY_BLOCK = 4
         // (0) number of Trips in this RaptorRoute
         // (1) number of Stops in this RaptorRoute
         // (2) index in routeStopsArray of first Stop in this RaptorRoute
@@ -41,53 +41,60 @@ class SimpleRaptorData(val routesArray: IntArray = intArrayOf(),
 
         const val NB_ENTRIES_PER_STOPROUTESARRAY_BLOCK = 2
         // (0) index of RaptorRoute
-        // (1) index of corresponding Stop in RaptorRoute
+        // (1) index of first RaptorRouteElement in RaptorRoute at this Stop
 
         const val NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK = 2
         // (0) index of to-Stop
         // (1) walking time (in seconds)
     }
 
-    fun getNbTripsInRoute(routeIndex: Int): Int {
-        return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex]
+    fun getNbOfTripsInRoute(routeIndex: Int): Int {
+        return routesArray[NB_ENRIES_PER_ROUTESARRAY_BLOCK * routeIndex]
     }
 
-    fun getNbStopsInRoute(routeIndex: Int): Int {
-        return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex + 1]
+    fun getNbOfStopsInRoute(routeIndex: Int): Int {
+        return routesArray[NB_ENRIES_PER_ROUTESARRAY_BLOCK * routeIndex + 1]
     }
 
-    fun getNbRoutes(stopIndex: Int): Int {
-        // TODO(test it)
+    fun getNbOfRoutesAtStop(stopIndex: Int): Int {
         return stopsArray[NB_ENTRIES_PER_STOPSARRAY_BLOCK * stopIndex]
     }
 
-    fun getNbOutgoinFootpaths(stopIndex: Int): Int {
-        // TODO(test it)
+    fun getNbOfOutgoinFootpathsAtStop(stopIndex: Int): Int {
         return stopsArray[NB_ENTRIES_PER_STOPSARRAY_BLOCK * stopIndex + 1]
     }
 
-    fun getStartIndexOfStopInStopRoutes(stopIndex: Int): Int {
-        // TODO(test it)
+    fun getStartIndexOfStopBlockInStopRoutes(stopIndex: Int): Int {
         return stopsArray[NB_ENTRIES_PER_STOPSARRAY_BLOCK * stopIndex + 2]
     }
 
-    fun getStartIndexOfStopInFootpathsArray(stopIndex: Int): Int {
-        // TODO(test it)
+    fun getStartIndexOfStopBlockInFootpathsArray(stopIndex: Int): Int {
         return stopsArray[NB_ENTRIES_PER_STOPSARRAY_BLOCK * stopIndex + 3]
     }
 
-    fun getRouteIndex(startIndexOfStopInStopRoutesArray: Int, stopRouteIndex: Int): Int {
-        // TODO(test it)
-        return stopRoutesArray[startIndexOfStopInStopRoutesArray + NB_ENTRIES_PER_STOPROUTESARRAY_BLOCK * stopRouteIndex]
+    /**
+     * @return the index of the [routeAtStopIndex]-th RaptorRoute at the Stop corresponding to [startIndexOfStopBlockInStopRoutesArray].
+     */
+    fun getRouteIndexOutOfStopRoutesArray(startIndexOfStopBlockInStopRoutesArray: Int, routeAtStopIndex: Int): Int {
+        return stopRoutesArray[startIndexOfStopBlockInStopRoutesArray + NB_ENTRIES_PER_STOPROUTESARRAY_BLOCK * routeAtStopIndex]
+    }
+
+    /**
+     * @return the index of the first RaptorRouteElement of the [routeAtStopIndex]-th RaptorRoute at the Stop corresponding to [startIndexOfStopBlockInStopRoutesArray].
+     */
+    fun getFirstRouteElementIndexOfStopOutOfStopRoutesArray(
+        startIndexOfStopBlockInStopRoutesArray: Int,
+        routeAtStopIndex: Int
+    ): Int {
+        return stopRoutesArray[startIndexOfStopBlockInStopRoutesArray + NB_ENTRIES_PER_STOPROUTESARRAY_BLOCK * routeAtStopIndex + 1]
     }
 
     fun getStartIndexOfRouteInStopTimesArray(routeIndex: Int): Int {
-        return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex + 3]
+        return routesArray[NB_ENRIES_PER_ROUTESARRAY_BLOCK * routeIndex + 3]
     }
 
-    fun getStartIndexOfRouteInRouteStopsArray(routeIndex: Int): Int {
-        // TODO(test it)
-        return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex + 2]
+    fun getStartIndexOfRouteBlockInRouteStopsArray(routeIndex: Int): Int {
+        return routesArray[NB_ENRIES_PER_ROUTESARRAY_BLOCK * routeIndex + 2]
     }
 
     fun getArrTime(startIndexOfTripInStopTimesArray: Int, routeElementIndex: Int): Int {
@@ -100,43 +107,22 @@ class SimpleRaptorData(val routesArray: IntArray = intArrayOf(),
         return stopTimesArray[startIndexOfTripInStopTimesArray + NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK * routeElementIndex]
     }
 
-    fun getStartIndexInFootpathsArray(startIndexOfFromStopInFootpathsArray: Int, footpathIndex: Int): Int {
-        // TODO(test it)
-        return startIndexOfFromStopInFootpathsArray + NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * footpathIndex
+    /**
+     * @return the index of the to-Stop of the [footpathIndex]-th Footpath outgoing from the Stop corresponding to [startIndexOfStopBlockInFootpathsArray]
+     */
+    fun getToStopIndex(startIndexOfStopBlockInFootpathsArray: Int, footpathIndex: Int): Int {
+        return footpathsArray[startIndexOfStopBlockInFootpathsArray + NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * footpathIndex]
     }
 
-    fun getToStopIndex(startIndexOfFootpathInFootpathsArray: Int): Int {
-        // TODO(test it)
-        return footpathsArray[startIndexOfFootpathInFootpathsArray]
-    }
-
-    fun getToStopIndex(startIndexOfStopInFootpathsArray: Int, footpathIndex: Int): Int {
-        // TODO(test it)
-        return footpathsArray[startIndexOfStopInFootpathsArray + NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * footpathIndex]
-    }
-
-    fun getFootpathTime(startIndexOfStopInFootpathsArray: Int, footpathIndex: Int): Int {
-        // TODO(test it)
-        return footpathsArray[startIndexOfStopInFootpathsArray + NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * footpathIndex + 1]
-    }
-
-    fun getFootpathTime(startIndexOfFootpathInFootpathsArray: Int): Int {
-        // TODO(test it)
-        return footpathsArray[startIndexOfFootpathInFootpathsArray + 1]
-    }
-
-    fun getIndexOfFirstStopInRoute(routeIndex: Int, stopIndex: Int): Int {
-        // TODO(test it)
-        // TODO(handle this statically?)
-        val nbStopsInRoute = getNbStopsInRoute(routeIndex)
-        val startIndexOfRouteInRouteStopsArray = getStartIndexOfRouteInRouteStopsArray(routeIndex)
-        (0 until nbStopsInRoute).forEach { if (routeStopsArray[startIndexOfRouteInRouteStopsArray + it] == stopIndex) return it }
-        return -1
+    /**
+     * @return the walk time of the to-Stop of the [footpathIndex]-th Footpath outgoing from the Stop corresponding to [startIndexOfStopBlockInFootpathsArray]
+     */
+    fun getWalkTime(startIndexOfStopBlockInFootpathsArray: Int, footpathIndex: Int): Int {
+        return footpathsArray[startIndexOfStopBlockInFootpathsArray + NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * footpathIndex + 1]
     }
 
     fun getStopIndexOfRouteElementIndex(routeIndex: Int, routeElementIndex: Int): Int {
-        // TODO(test it)
-        return routeStopsArray[getStartIndexOfRouteInRouteStopsArray(routeIndex) + routeElementIndex]
+        return routeStopsArray[getStartIndexOfRouteBlockInRouteStopsArray(routeIndex) + NB_ENTRIES_PER_ROUTESTOPSARRAY_BLOCK * routeElementIndex]
     }
 
     /**
@@ -145,10 +131,10 @@ class SimpleRaptorData(val routesArray: IntArray = intArrayOf(),
      */
     fun getEarliestTrip(routeIndex: Int, routeElementIndex: Int, earliestDepTime: Int): Int {
         if (routeElementIndex < 0) throw IllegalStateException("routeElementIndex must be non-negative, but is $routeElementIndex")
-        val nbStopsInRoute = getNbStopsInRoute(routeIndex)
+        val nbStopsInRoute = getNbOfStopsInRoute(routeIndex)
         if (routeElementIndex >= nbStopsInRoute - 1) throw IllegalStateException("routeElementIndex must be < than ${nbStopsInRoute - 1} but is $routeElementIndex")
         var actTripIndex = 0
-        val nbTripsInRoute = getNbTripsInRoute(routeIndex)
+        val nbTripsInRoute = getNbOfTripsInRoute(routeIndex)
         var startIndexOfActTrip = getStartIndexOfRouteInStopTimesArray(routeIndex)
         while (actTripIndex < nbTripsInRoute) {
             if (getDepTime(startIndexOfActTrip, routeElementIndex) >= earliestDepTime) return startIndexOfActTrip
@@ -181,19 +167,41 @@ fun Timetable.createSimpleRaptorData(date: LocalDate, nbDays: Int = 2): SimpleRa
     val stopRoutesArray = stopsArrayStopRoutesArrayFootpathsArray.stopRoutesArray
     val footpathsArray = stopsArrayStopRoutesArrayFootpathsArray.footpathsArray
     log.info { LogEntryManager.endLogEntry() }
-    return SimpleRaptorData(routesArray = routesArray, routeStopsArray = routeStopsArray,
-            stopTimesArray = stopTimesArray, stopsArray = stopsArray, stopRoutesArray = stopRoutesArray,
-            footpathsArray = footpathsArray, indexPerUsedStop = indexPerUsedStop)
+    return SimpleRaptorData(
+        routesArray = routesArray, routeStopsArray = routeStopsArray,
+        stopTimesArray = stopTimesArray, stopsArray = stopsArray, stopRoutesArray = stopRoutesArray,
+        footpathsArray = footpathsArray, indexPerUsedStop = indexPerUsedStop
+    )
 }
 
-class StopsArrayStopRoutesArrayFootpathsArrayTriple(val stopsArray: IntArray, val stopRoutesArray: IntArray, val footpathsArray: IntArray)
+class StopsArrayStopRoutesArrayFootpathsArrayTriple(
+    val stopsArray: IntArray,
+    val stopRoutesArray: IntArray,
+    val footpathsArray: IntArray
+)
 
-fun getStopsArrayStopRoutesArrayFootpathsArrayTriple(raptorRoutes: List<RaptorRoute>, footpaths: List<Footpath>, indexPerUsedStop: Map<Stop, Int>): StopsArrayStopRoutesArrayFootpathsArrayTriple {
+data class RaptorRouteElement(val raptorRoute: RaptorRoute, val index: Int)
+
+/**
+ * @return List with the first RaptorRouteElement for every RaptorRoute contained in [raptorRouteElements].
+ */
+fun getFirstRaptorRouteElements(raptorRouteElements: List<RaptorRouteElement>): List<RaptorRouteElement> {
+    return raptorRouteElements.map { rE ->
+        RaptorRouteElement(
+            rE.raptorRoute,
+            raptorRouteElements.filter { it.raptorRoute == rE.raptorRoute }.minOf { it.index })
+    }.distinct().toList()
+}
+
+fun getStopsArrayStopRoutesArrayFootpathsArrayTriple(
+    raptorRoutes: List<RaptorRoute>,
+    footpaths: List<Footpath>,
+    indexPerUsedStop: Map<Stop, Int>
+): StopsArrayStopRoutesArrayFootpathsArrayTriple {
     // according to the second part in appendix A of https://www.microsoft.com/en-us/research/wp-content/uploads/2012/01/raptor_alenex.pdf
     log.info { LogEntryManager.startLogEntry("creating Stops, StopRoutes and Transfers array") }
     val indexPerRaptorRoute = raptorRoutes.mapIndexed { index, raptorRoute -> raptorRoute to index }.toMap()
 
-    data class RaptorRouteElement(val raptorRoute: RaptorRoute, val index: Int)
 
     val raptorRouteElementsPerStop = mutableMapOf<Stop, MutableList<RaptorRouteElement>>()
     raptorRoutes.forEach { raptorRoute ->
@@ -214,21 +222,22 @@ fun getStopsArrayStopRoutesArrayFootpathsArrayTriple(raptorRoutes: List<RaptorRo
         val stop = stopIndexPair.first
         val stopIndex = stopIndexPair.second
         val raptorRouteElementsAtStop = raptorRouteElementsPerStop[stop]?.toList() ?: listOf()
+        val firstRaptorRouteElementsAtStop = getFirstRaptorRouteElements(raptorRouteElementsAtStop)
         val outgoingFootpathsAtStop = outgoingFootpathsPerStop[stop]?.toList() ?: listOf()
-        stopsArray[4 * stopIndex] = raptorRouteElementsAtStop.size
+        stopsArray[4 * stopIndex] = firstRaptorRouteElementsAtStop.size
         stopsArray[4 * stopIndex + 1] = outgoingFootpathsAtStop.size
         stopsArray[4 * stopIndex + 2] = stopRoutesArrayIndex
         stopsArray[4 * stopIndex + 3] = footpathsArrayIndex
-        raptorRouteElementsAtStop.forEach { raptorRouteElement ->
-            stopRoutesArray[stopRoutesArrayIndex] = indexPerRaptorRoute[raptorRouteElement.raptorRoute]
-                    ?: error("${raptorRouteElement.raptorRoute} not in indexPerRaptorRoute")
+        firstRaptorRouteElementsAtStop.forEach { firstRaptorRouteElement ->
+            stopRoutesArray[stopRoutesArrayIndex] = indexPerRaptorRoute[firstRaptorRouteElement.raptorRoute]
+                ?: error("${firstRaptorRouteElement.raptorRoute} not in indexPerRaptorRoute")
             stopRoutesArrayIndex += 1
-            stopRoutesArray[stopRoutesArrayIndex] = raptorRouteElement.index
+            stopRoutesArray[stopRoutesArrayIndex] = firstRaptorRouteElement.index
             stopRoutesArrayIndex += 1
         }
         outgoingFootpathsAtStop.forEach { outgoingFootpath ->
             footpathsArray[footpathsArrayIndex] = indexPerUsedStop[outgoingFootpath.toStop]
-                    ?: error("${outgoingFootpath.toStop} is not in indexPerUsedStop")
+                ?: error("${outgoingFootpath.toStop} is not in indexPerUsedStop")
             footpathsArrayIndex += 1
             footpathsArray[footpathsArrayIndex] = outgoingFootpath.walkTime
             footpathsArrayIndex += 1
@@ -246,8 +255,9 @@ class RoutesArrayRouteStopsArrayStopTimesArrayTriple(val routesArray: IntArray, 
 fun getRoutesArrayRouteStopsArrayStopTimesArrayTriple(raptorRoutes: List<RaptorRoute>, indexPerUsedStop: Map<Stop, Int>): RoutesArrayRouteStopsArrayStopTimesArrayTriple {
     // according to the first part in appendix A of https://www.microsoft.com/en-us/research/wp-content/uploads/2012/01/raptor_alenex.pdf
     log.info { LogEntryManager.startLogEntry("creating Routes, RouteStops and StopTimes arrays") }
-    val routesArray = IntArray(SimpleRaptorData.NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * raptorRoutes.size) { -1 }
-    val routeStopsArray = IntArray(SimpleRaptorData.NB_ENTRIES_PER_ROUTESTOPSARRAY_BLOCK * raptorRoutes.flatMap { it.stopSequence.stops }.size) { -1 }
+    val routesArray = IntArray(SimpleRaptorData.NB_ENRIES_PER_ROUTESARRAY_BLOCK * raptorRoutes.size) { -1 }
+    val routeStopsArray =
+        IntArray(SimpleRaptorData.NB_ENTRIES_PER_ROUTESTOPSARRAY_BLOCK * raptorRoutes.flatMap { it.stopSequence.stops }.size) { -1 }
     val stopTimesArray = IntArray(raptorRoutes.sumOf { (SimpleRaptorData.NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK * (it.stopSequence.stops.size - 1)) * it.trips.size }) { -1 }
     var routesArrayIndex = 0
     var routeStopsArrayIndex = 0
