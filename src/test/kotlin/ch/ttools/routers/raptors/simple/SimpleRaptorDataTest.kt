@@ -259,11 +259,12 @@ class SimpleRaptorDataTest {
     fun testGetStopsArrayStopRoutesArrayFootpathsArrayTriple_onlyOneStop() {
         val triple = getStopsArrayStopRoutesArrayFootpathsArrayTriple(listOf(), listOf(), mapOf(Stop("s1") to 0))
         val stopsArray = triple.stopsArray
-        assertEquals(4, stopsArray.size)
+        assertEquals(5, stopsArray.size)
         assertEquals(0, stopsArray[0])
         assertEquals(0, stopsArray[1])
         assertEquals(0, stopsArray[2])
         assertEquals(0, stopsArray[3])
+        assertEquals(0, stopsArray[4])
 
         assertEquals(0, triple.stopRoutesArray.size)
         assertEquals(0, triple.footpathsArray.size)
@@ -298,25 +299,28 @@ class SimpleRaptorDataTest {
                 listOf(fp1, fp2, fp3, fp4, fp5, fp45, fp12),
                 mapOf(s1 to 0, s2 to 1, s3 to 2, s4 to 3, s5 to 4))
         val stopsArray = triple.stopsArray
-        assertEquals(20, stopsArray.size)
+        assertEquals(25, stopsArray.size)
         assertEquals(2, stopsArray[0])
         assertEquals(2, stopsArray[1])
         assertEquals(0, stopsArray[2])
         assertEquals(0, stopsArray[3])
+        assertEquals(10, stopsArray[4])
 
-        assertEquals(1, stopsArray[4])
         assertEquals(1, stopsArray[5])
-        assertEquals(4, stopsArray[6])
+        assertEquals(1, stopsArray[6])
         assertEquals(4, stopsArray[7])
+        assertEquals(4, stopsArray[8])
+        assertEquals(20, stopsArray[9])
 
-        assertEquals(1, stopsArray[12])
-        assertEquals(2, stopsArray[13])
-        assertEquals(8, stopsArray[14])
-        assertEquals(8, stopsArray[15])
+        assertEquals(1, stopsArray[15])
+        assertEquals(2, stopsArray[16])
+        assertEquals(8, stopsArray[17])
+        assertEquals(8, stopsArray[18])
+        assertEquals(40, stopsArray[19])
 
-        assertEquals(0, stopsArray[16])
-        assertEquals(1, stopsArray[17])
-        assertEquals(12, stopsArray[19])
+        assertEquals(0, stopsArray[20])
+        assertEquals(1, stopsArray[21])
+        assertEquals(12, stopsArray[23])
 
         val stopRoutesArray = triple.stopRoutesArray
         assertEquals(10, stopRoutesArray.size)
@@ -409,7 +413,8 @@ class SimpleRaptorDataTest {
 
     @Test
     fun testGetNbRoutesAtStop() {
-        val simpleRaptorData = SimpleRaptorData(stopsArray = intArrayOf(3, -1, -1, -1, 1, -1, -1, -1, 5, -1, -1, -1))
+        val simpleRaptorData =
+            SimpleRaptorData(stopsArray = intArrayOf(3, -1, -1, -1, -1, 1, -1, -1, -1, -1, 5, -1, -1, -1, -1))
         assertEquals(3, simpleRaptorData.getNbOfRoutesAtStop(0))
         assertEquals(1, simpleRaptorData.getNbOfRoutesAtStop(1))
         assertEquals(5, simpleRaptorData.getNbOfRoutesAtStop(2))
@@ -417,7 +422,8 @@ class SimpleRaptorDataTest {
 
     @Test
     fun testGetNbOutgoinFootpathsAtStop() {
-        val simpleRaptorData = SimpleRaptorData(stopsArray = intArrayOf(-1, 3, -1, -1, -1, 1, -1, -1, -1, 5, -1, -1))
+        val simpleRaptorData =
+            SimpleRaptorData(stopsArray = intArrayOf(-1, 3, -1, -1, -1, -1, 1, -1, -1, -1, -1, 5, -1, -1, -1))
         assertEquals(3, simpleRaptorData.getNbOfOutgoinFootpathsAtStop(0))
         assertEquals(1, simpleRaptorData.getNbOfOutgoinFootpathsAtStop(1))
         assertEquals(5, simpleRaptorData.getNbOfOutgoinFootpathsAtStop(2))
@@ -425,7 +431,8 @@ class SimpleRaptorDataTest {
 
     @Test
     fun testGetStartIndexOfStopBlockInStopRoutes() {
-        val simpleRaptorData = SimpleRaptorData(stopsArray = intArrayOf(-1, -1, 3, -1, -1, -1, 1, -1, -1, -1, 5, -1))
+        val simpleRaptorData =
+            SimpleRaptorData(stopsArray = intArrayOf(-1, -1, 3, -1, -1, -1, -1, 1, -1, -1, -1, -1, 5, -1, -1))
         assertEquals(3, simpleRaptorData.getStartIndexOfStopBlockInStopRoutes(0))
         assertEquals(1, simpleRaptorData.getStartIndexOfStopBlockInStopRoutes(1))
         assertEquals(5, simpleRaptorData.getStartIndexOfStopBlockInStopRoutes(2))
@@ -433,7 +440,8 @@ class SimpleRaptorDataTest {
 
     @Test
     fun testGetStartIndexOfStopBlockInFootpathsArray() {
-        val simpleRaptorData = SimpleRaptorData(stopsArray = intArrayOf(-1, -1, -1, 3, -1, -1, -1, 1, -1, -1, -1, 5))
+        val simpleRaptorData =
+            SimpleRaptorData(stopsArray = intArrayOf(-1, -1, -1, 3, -1, -1, -1, -1, 1, -1, -1, -1, -1, 5, -1))
         assertEquals(3, simpleRaptorData.getStartIndexOfStopBlockInFootpathsArray(0))
         assertEquals(1, simpleRaptorData.getStartIndexOfStopBlockInFootpathsArray(1))
         assertEquals(5, simpleRaptorData.getStartIndexOfStopBlockInFootpathsArray(2))
@@ -618,6 +626,5 @@ class SimpleRaptorDataTest {
         assertTrue { firstRaptorRouteElements.contains(RaptorRouteElement(rR2, 1)) }
         assertFalse { firstRaptorRouteElements.contains(RaptorRouteElement(rR1, 4)) }
     }
-
 }
 

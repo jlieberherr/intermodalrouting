@@ -11,111 +11,163 @@ import kotlin.math.min
 
 private val log = KotlinLogging.logger {}
 
-class SimpleRaptorCore(private val raptorData: SimpleRaptorData, private val maxNbTransfers: Int = 15) : RoutingCore<NbLegsEarliestArrPair> {
+class SimpleRaptorCore(private val raptorData: SimpleRaptorData, private val maxNbLegs: Int = 15) :
+    RoutingCore<NbLegsEarliestArrPair> {
 
-    private val earliestArrPerRoundAndStop = Array(maxNbTransfers) { IntArray(raptorData.indexPerUsedStop.size) { Int.MAX_VALUE } }
-    private val earliestArrPerStop = IntArray(raptorData.indexPerUsedStop.size) { Int.MAX_VALUE }
-    var earliestArrAtTarget = Int.MAX_VALUE
+    private val earliestReadyToBoardTimePerNbLegsAndStop =
+        Array(maxNbLegs + 1) { IntArray(raptorData.indexPerUsedStop.size) { Int.MAX_VALUE } }   // earliest possible ready-to-board-time (including minimal transfer time at stop)
+    private val earliestReadyToBoardTimePerStop =
+        IntArray(raptorData.indexPerUsedStop.size) { Int.MAX_VALUE }  // earliest possible ready-to-board-time (including minimal transfer time at stop)
+    private val earliestArrAtTargetPerNbLegs =
+        IntArray(maxNbLegs + 1) { Int.MAX_VALUE }  // earliest arrival time at target per nbLegs
+    private var earliestArrAtTarget = Int.MAX_VALUE // earliest arrival time at target
     private val markedStopIndices = mutableSetOf<Int>()
-    private val routeElementIndexPerAccumulatedRouteIndex = mutableMapOf<Int, Int>()
+    private val stopIndicesToMarkFromFootpaths = mutableSetOf<Int>()
+    private val firstRouteElementIndexPerAccumulatedRouteIndex = mutableMapOf<Int, Int>()
 
-    fun init() {
+    private fun init() {
         log.info { LogEntryManager.startLogEntry("init search bags") }
-        earliestArrPerRoundAndStop.onEach { it.onEach { Int.MAX_VALUE } }
-        earliestArrPerStop.onEach { Int.MAX_VALUE }
+        earliestReadyToBoardTimePerNbLegsAndStop.onEach { it.onEach { Int.MAX_VALUE } }
+        earliestReadyToBoardTimePerStop.onEach { Int.MAX_VALUE }
+        earliestArrAtTargetPerNbLegs.onEach { Int.MAX_VALUE }
+        earliestArrAtTarget = Int.MAX_VALUE
         markedStopIndices.clear()
         log.info { LogEntryManager.endLogEntry() }
     }
 
     override fun route(fromStop: Stop, toStop: Stop, desDep: Int): List<NbLegsEarliestArrPair> {
+        // according to https://www.microsoft.com/en-us/research/wp-content/uploads/2012/01/raptor_alenex.pdf
         log.info { LogEntryManager.startLogEntry("route from $fromStop to $toStop at ${secondsToHHMMSS(desDep)}") }
-        val sourceStopIndex = raptorData.indexPerUsedStop[fromStop]
-                ?: error("routing from source $fromStop is not possible")
-        val targetStopIndex = raptorData.indexPerUsedStop[toStop] ?: error("routing to target $toStop is not possible")
+        init()
+        val sourceStopIndex = raptorData.indexPerUsedStop[fromStop] ?: return listOf()
+        val targetStopIndex = raptorData.indexPerUsedStop[toStop] ?: return listOf()
 
-        if (sourceStopIndex == targetStopIndex) return listOf()
+        if (sourceStopIndex == targetStopIndex) return listOf(
+            NbLegsEarliestArrPair(
+                0,
+                desDep
+            )
+        ) // in the following we can assume that sourceStopIndex != targetStopIndex
 
         // step 0: init sourceStops and stops reachable from sourceStop by a footpath
-        earliestArrPerRoundAndStop[0][sourceStopIndex] = desDep
-        earliestArrPerStop[sourceStopIndex] = desDep
+        earliestReadyToBoardTimePerNbLegsAndStop[0][sourceStopIndex] = desDep
+        earliestReadyToBoardTimePerStop[sourceStopIndex] = desDep
         markedStopIndices.add(sourceStopIndex)
-        val nbOutgoinFootpaths = raptorData.getNbOutgoinFootpaths(sourceStopIndex)
-        (0 until nbOutgoinFootpaths).forEach { fpIndex ->
-            val startIndexInFootpathsArray = raptorData.getStartIndexInFootpathsArray(sourceStopIndex, fpIndex)
-            val toStopIndex = raptorData.getToStopIndex(startIndexInFootpathsArray)
+        // the following loop is not in the paper
+        val nbOutgoinFootpathsAtSourceStop = raptorData.getNbOfOutgoinFootpathsAtStop(sourceStopIndex)
+        (0 until nbOutgoinFootpathsAtSourceStop).forEach { footpathIndex ->
+            val startIndexOfStopBlockInFootpathsArray =
+                raptorData.getStartIndexOfStopBlockInFootpathsArray(sourceStopIndex)
+            val toStopIndex = raptorData.getToStopIndex(startIndexOfStopBlockInFootpathsArray, footpathIndex)
             if (toStopIndex != sourceStopIndex) {
-                val footpathTime = raptorData.getFootpathTime(startIndexInFootpathsArray)
+                val walkTime = raptorData.getWalkTime(startIndexOfStopBlockInFootpathsArray, footpathIndex)
                 // we assume here that toStop is only reachable once from sourceStop
-                val newArrTime = desDep + footpathTime
-                earliestArrPerRoundAndStop[0][toStopIndex] = newArrTime
-                earliestArrPerStop[toStopIndex] = newArrTime
-                if (toStopIndex == targetStopIndex) earliestArrAtTarget = newArrTime
+                val newArrTime = desDep + walkTime
+                earliestReadyToBoardTimePerNbLegsAndStop[0][toStopIndex] = newArrTime
+                earliestReadyToBoardTimePerStop[toStopIndex] = newArrTime
+                if (toStopIndex == targetStopIndex) {
+                    earliestArrAtTargetPerNbLegs[0] = newArrTime
+                    earliestArrAtTarget = newArrTime
+                }
                 markedStopIndices.add(toStopIndex)
             }
         }
 
-        (1 until maxNbTransfers).forEach { k ->
-            // step 1: accumulate RouteElements accessible from marked Stops
-            routeElementIndexPerAccumulatedRouteIndex.clear()
+        for (nbLegs in 1..maxNbLegs) {
+            // step 1: accumulate first RouteElements in Route which are accessible from marked Stops
+            // in the paper the first Stop, not the first RouteElement is collected. It can be that one Stop occurs more than once in a Route, hence it is better to work with RouteElements
+            firstRouteElementIndexPerAccumulatedRouteIndex.clear()
             markedStopIndices.forEach { markedStopIndex ->
-                val nbRoutesAtStop = raptorData.getNbRoutes(markedStopIndex)
-                val startIndexOfStopInStopRoutesArray = raptorData.getStartIndexOfStopInStopRoutes(markedStopIndex)
-                (0 until nbRoutesAtStop).forEach { routeAtStopIndex ->
-                    val routeIndex = raptorData.getRouteIndex(startIndexOfStopInStopRoutesArray, routeAtStopIndex)
-                    val routeElementIndex = raptorData.getIndexOfFirstStopInRoute(routeIndex, markedStopIndex)
-                    if (routeElementIndexPerAccumulatedRouteIndex.containsKey(routeIndex)) {
-                        if (routeElementIndex < routeElementIndexPerAccumulatedRouteIndex[routeIndex]!!) { // TODO(handle this better)
-                            routeElementIndexPerAccumulatedRouteIndex[routeIndex] = routeElementIndex
-                        }
-                    } else {
-                        routeElementIndexPerAccumulatedRouteIndex[routeIndex] = routeElementIndex
+                val nbRoutesAtStop = raptorData.getNbOfRoutesAtStop(markedStopIndex)
+                val startIndexOfStopInStopRoutesArray = raptorData.getStartIndexOfStopBlockInStopRoutes(markedStopIndex)
+                (0 until nbRoutesAtStop).forEach { routeIndexAtStop ->
+                    val routeIndex = raptorData.getRouteIndexOutOfStopRoutesArray(
+                        startIndexOfStopInStopRoutesArray,
+                        routeIndexAtStop
+                    )
+                    val firstRouteElementIndex = raptorData.getFirstRouteElementIndexOfStopOutOfStopRoutesArray(
+                        startIndexOfStopInStopRoutesArray,
+                        routeIndexAtStop
+                    )
+                    if (firstRouteElementIndex < firstRouteElementIndexPerAccumulatedRouteIndex.getOrElse(routeIndex) { Int.MAX_VALUE }) {
+                        firstRouteElementIndexPerAccumulatedRouteIndex[routeIndex] = firstRouteElementIndex
                     }
                 }
             }
             markedStopIndices.clear()
 
             // step 2: traverse accumulated Routes from marked RouteElement to last RouteElement
-            routeElementIndexPerAccumulatedRouteIndex.forEach { routeIndex, firstRouteElementIndex ->
+            firstRouteElementIndexPerAccumulatedRouteIndex.forEach { (routeIndex, firstRouteElementIndex) ->
                 var actTripIndex = -1 // start index of actual trip in stopTimesArray
-                val nbRouteElements = raptorData.getNbStopsInRoute(routeIndex)
-                (firstRouteElementIndex..nbRouteElements).forEach { actRouteElementIndex ->
+                val nbRouteElements = raptorData.getNbOfStopsInRoute(routeIndex)
+                ((firstRouteElementIndex) until (nbRouteElements - 1)).forEach { actRouteElementIndex ->
                     val actStopIndex = raptorData.getStopIndexOfRouteElementIndex(routeIndex, actRouteElementIndex)
-                    if (actTripIndex != -1) {
-                        val arrTime = raptorData.getArrTime(actTripIndex, actRouteElementIndex)
-                        if (arrTime < min(earliestArrPerStop[actStopIndex], earliestArrAtTarget)) {
-                            earliestArrPerRoundAndStop[k][actStopIndex] = arrTime
-                            earliestArrPerStop[actStopIndex] = arrTime
-                            earliestArrAtTarget = arrTime
-                            // TODO(check this)
-                            markedStopIndices.add(actStopIndex)
+                    // step 2a: update ready-to-board-time at reached stops
+                    if (firstRouteElementIndex < actRouteElementIndex) {
+                        if (actTripIndex != -1) {
+                            val arrTime = raptorData.getArrTime(actTripIndex, actRouteElementIndex)
+                            val readyToBoardTime =
+                                arrTime + raptorData.getMinimalTransferTime(actStopIndex) // in the paper the minimal transfer time is not added at this point (?)
+                            if (readyToBoardTime < min(
+                                    earliestReadyToBoardTimePerStop[actStopIndex],
+                                    earliestArrAtTarget
+                                )
+                            ) {
+                                earliestReadyToBoardTimePerNbLegsAndStop[nbLegs][actStopIndex] = readyToBoardTime
+                                earliestReadyToBoardTimePerStop[actStopIndex] = readyToBoardTime
+                                if (actStopIndex == targetStopIndex) {
+                                    earliestArrAtTargetPerNbLegs[nbLegs] = arrTime
+                                    earliestArrAtTarget = arrTime
+                                }
+                                markedStopIndices.add(actStopIndex)
+                            }
                         }
                     }
-                    val earliestPossibleDepTime = earliestArrPerRoundAndStop[k - 1][actStopIndex]
-                    if (actTripIndex == -1) actTripIndex = raptorData.getEarliestTrip(routeIndex, actRouteElementIndex, earliestPossibleDepTime)
+                    // step 2b: hop on if possible
+                    val earliestPossibleDepTime = earliestReadyToBoardTimePerNbLegsAndStop[nbLegs - 1][actStopIndex]
+                    if (actTripIndex == -1) actTripIndex =
+                        raptorData.getEarliestTrip(routeIndex, actRouteElementIndex, earliestPossibleDepTime)
                     else {
                         if (earliestPossibleDepTime <= raptorData.getDepTime(actTripIndex, actRouteElementIndex)) {
-                            actTripIndex = raptorData.getEarliestTrip(routeIndex, actRouteElementIndex, earliestPossibleDepTime)
+                            actTripIndex =
+                                raptorData.getEarliestTrip(routeIndex, actRouteElementIndex, earliestPossibleDepTime)
                         }
                     }
                 }
             }
 
             // step 3: process footpaths from marked stops
+            if (markedStopIndices.isEmpty()) break
+            stopIndicesToMarkFromFootpaths.clear()
             markedStopIndices.forEach { markedStopIndex ->
-                val nbOutgoingFootpaths = raptorData.getNbOutgoinFootpaths(markedStopIndex)
-                val startIndexOfStopInFootpathsArray = raptorData.getStartIndexOfStopInFootpathsArray(markedStopIndex)
-                (0 until nbOutgoinFootpaths).forEach { footpathIndex ->
+                val nbOfOutgoingFootpaths = raptorData.getNbOfOutgoinFootpathsAtStop(markedStopIndex)
+                val startIndexOfStopInFootpathsArray =
+                    raptorData.getStartIndexOfStopBlockInFootpathsArray(markedStopIndex)
+                (0 until nbOfOutgoingFootpaths).forEach { footpathIndex ->
                     val toStopIndex = raptorData.getToStopIndex(startIndexOfStopInFootpathsArray, footpathIndex)
-                    val walkingTime = raptorData.getFootpathTime(startIndexOfStopInFootpathsArray, footpathIndex)
-                    val arrTimeAtToStop = earliestArrPerRoundAndStop[k][markedStopIndex] + walkingTime
-                    earliestArrPerRoundAndStop[k][toStopIndex] = min(earliestArrPerRoundAndStop[k][toStopIndex], arrTimeAtToStop)
-                    if (toStopIndex == targetStopIndex) earliestArrAtTarget = min(earliestArrAtTarget, arrTimeAtToStop)
-                    markedStopIndices.add(toStopIndex)
+                    val walkingTime = raptorData.getWalkTime(startIndexOfStopInFootpathsArray, footpathIndex)
+                    val arrTimeAtToStop =
+                        earliestReadyToBoardTimePerNbLegsAndStop[nbLegs][markedStopIndex] + walkingTime
+                    earliestReadyToBoardTimePerNbLegsAndStop[nbLegs][toStopIndex] =
+                        min(earliestReadyToBoardTimePerNbLegsAndStop[nbLegs][toStopIndex], arrTimeAtToStop)
+                    earliestReadyToBoardTimePerStop[toStopIndex] =
+                            // in the paper earliestReadyToBoardTimePerStop is not updated at this point (?)
+                        min(earliestReadyToBoardTimePerStop[toStopIndex], arrTimeAtToStop)
+                    if (toStopIndex == targetStopIndex) {
+                        earliestArrAtTarget = min(earliestArrAtTarget, arrTimeAtToStop)
+                        earliestArrAtTargetPerNbLegs[nbLegs] = earliestArrAtTarget
+                        stopIndicesToMarkFromFootpaths.add(toStopIndex)
+                    }
                 }
             }
-            // TODO(break if possible)
+            markedStopIndices.addAll(stopIndicesToMarkFromFootpaths)
         }
-        val res = (1 until maxNbTransfers).map { nbTransfers -> NbLegsEarliestArrPair(nbTransfers, earliestArrPerRoundAndStop[nbTransfers][targetStopIndex]) }.filter { it.earliestArrTime < Int.MAX_VALUE }
+        val res = (0 until maxNbLegs).map { nbTransfers ->
+            NbLegsEarliestArrPair(
+                nbTransfers,
+                earliestArrAtTargetPerNbLegs[nbTransfers]
+            )
+        }.filter { it.earliestArrTime < Int.MAX_VALUE }
         log.info { LogEntryManager.endLogEntry() }
         return res
     }
