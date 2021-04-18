@@ -56,8 +56,38 @@ class SimpleRaptorData(val routesArray: IntArray = intArrayOf(),
         return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex + 1]
     }
 
+    fun getNbRoutes(stopIndex: Int): Int {
+        // TODO(test it)
+        return stopsArray[NB_ENTRIES_PER_STOPSARRAY_BLOCK * stopIndex]
+    }
+
+    fun getNbOutgoinFootpaths(stopIndex: Int): Int {
+        // TODO(test it)
+        return stopsArray[NB_ENTRIES_PER_STOPSARRAY_BLOCK * stopIndex + 1]
+    }
+
+    fun getStartIndexOfStopInStopRoutes(stopIndex: Int): Int {
+        // TODO(test it)
+        return stopsArray[NB_ENTRIES_PER_STOPSARRAY_BLOCK * stopIndex + 2]
+    }
+
+    fun getStartIndexOfStopInFootpathsArray(stopIndex: Int): Int {
+        // TODO(test it)
+        return stopsArray[NB_ENTRIES_PER_STOPSARRAY_BLOCK * stopIndex + 3]
+    }
+
+    fun getRouteIndex(startIndexOfStopInStopRoutesArray: Int, stopRouteIndex: Int): Int {
+        // TODO(test it)
+        return stopRoutesArray[startIndexOfStopInStopRoutesArray + NB_ENTRIES_PER_STOPROUTESARRAY_BLOCK * stopRouteIndex]
+    }
+
     fun getStartIndexOfRouteInStopTimesArray(routeIndex: Int): Int {
         return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex + 3]
+    }
+
+    fun getStartIndexOfRouteInRouteStopsArray(routeIndex: Int): Int {
+        // TODO(test it)
+        return routesArray[NB_ENRIES_PER_ROUTES_ARRAY_BLOCK * routeIndex + 2]
     }
 
     fun getArrTime(startIndexOfTripInStopTimesArray: Int, routeElementIndex: Int): Int {
@@ -68,6 +98,45 @@ class SimpleRaptorData(val routesArray: IntArray = intArrayOf(),
     fun getDepTime(startIndexOfTripInStopTimesArray: Int, routeElementIndex: Int): Int {
         // Note that it is not checked that routeElementIndex >= 0 and < (number of Stops in corresponding Trip - 1)
         return stopTimesArray[startIndexOfTripInStopTimesArray + NB_ENTRIES_PER_STOPTIMESARRAY_BLOCK * routeElementIndex]
+    }
+
+    fun getStartIndexInFootpathsArray(startIndexOfFromStopInFootpathsArray: Int, footpathIndex: Int): Int {
+        // TODO(test it)
+        return startIndexOfFromStopInFootpathsArray + NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * footpathIndex
+    }
+
+    fun getToStopIndex(startIndexOfFootpathInFootpathsArray: Int): Int {
+        // TODO(test it)
+        return footpathsArray[startIndexOfFootpathInFootpathsArray]
+    }
+
+    fun getToStopIndex(startIndexOfStopInFootpathsArray: Int, footpathIndex: Int): Int {
+        // TODO(test it)
+        return footpathsArray[startIndexOfStopInFootpathsArray + NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * footpathIndex]
+    }
+
+    fun getFootpathTime(startIndexOfStopInFootpathsArray: Int, footpathIndex: Int): Int {
+        // TODO(test it)
+        return footpathsArray[startIndexOfStopInFootpathsArray + NB_ENTRIES_PER_FOOTPATHSARRAY_BLOCK * footpathIndex + 1]
+    }
+
+    fun getFootpathTime(startIndexOfFootpathInFootpathsArray: Int): Int {
+        // TODO(test it)
+        return footpathsArray[startIndexOfFootpathInFootpathsArray + 1]
+    }
+
+    fun getIndexOfFirstStopInRoute(routeIndex: Int, stopIndex: Int): Int {
+        // TODO(test it)
+        // TODO(handle this statically?)
+        val nbStopsInRoute = getNbStopsInRoute(routeIndex)
+        val startIndexOfRouteInRouteStopsArray = getStartIndexOfRouteInRouteStopsArray(routeIndex)
+        (0 until nbStopsInRoute).forEach { if (routeStopsArray[startIndexOfRouteInRouteStopsArray + it] == stopIndex) return it }
+        return -1
+    }
+
+    fun getStopIndexOfRouteElementIndex(routeIndex: Int, routeElementIndex: Int): Int {
+        // TODO(test it)
+        return routeStopsArray[getStartIndexOfRouteInRouteStopsArray(routeIndex) + routeElementIndex]
     }
 
     /**
